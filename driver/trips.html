@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CC – My Trips</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --orange:    #f97316;
+      --orange-dk: #ea6c0a;
+      --orange-lt: #fff3e8;
+      --orange-bd: #fde3c2;
+      --bg:        #fff8f0;
+      --white:     #ffffff;
+      --text:      #1a0f00;
+      --text-md:   #6b3f1a;
+      --text-lt:   #9a6b3a;
+      --green:     #16a34a;
+      --green-lt:  #d1f7e0;
+      --green-bd:  #22c55e;
+      --blue-lt:   #dbeafe;
+      --blue:      #1d4ed8;
+      --blue-bd:   #60a5fa;
+      --yellow-lt: #fff3cd;
+      --yellow:    #856404;
+      --yellow-bd: #ffc107;
+      --red:       #ef4444;
+      --red-lt:    #fee2e2;
+      --red-bd:    #f87171;
+      --shadow:    0 4px 24px rgba(249,115,22,0.10);
+      --shadow-lg: 0 8px 40px rgba(249,115,22,0.15);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; position: relative; }
+
+    /* Full-bleed background photo, fixed behind all content — distinct from the
+       customer app's photo, moodier/monochrome to read as the driver-side theme. */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: url('bg-driver.jpg') center 25%/cover no-repeat;
+      filter: saturate(0.9);
+      z-index: -2;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,248,240,0.88) 0%, rgba(255,248,240,0.93) 55%, rgba(255,248,240,0.96) 100%);
+      z-index: -1;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 0.875rem 1.5rem;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1.5px solid var(--orange-bd);
+      position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 12px rgba(249,115,22,0.06);
+    }
+    .topbar-logo { width: 40px; height: 40px; background: var(--orange); border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; box-shadow: 0 3px 10px rgba(249,115,22,0.35); }
+    .driver-badge { position: absolute; bottom: -6px; right: -6px; background: var(--white); color: var(--orange); font-family: 'Syne', sans-serif; font-size: 7px; font-weight: 800; padding: 2px 5px; border-radius: 4px; border: 1.5px solid var(--orange); text-transform: uppercase; letter-spacing: 0.5px; }
+    .topbar-brand { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--text); flex: 1; }
+    .topbar-brand span { color: var(--orange); }
+
+    .nav-link { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; color: var(--text-lt); text-decoration: none; transition: all 0.18s; border: 1.5px solid transparent; }
+    .nav-link:hover { background: var(--orange-lt); color: var(--orange); border-color: var(--orange-bd); }
+    .nav-link.active { background: var(--orange-lt); color: var(--orange); border-color: var(--orange-bd); font-family: 'Syne', sans-serif; font-weight: 700; }
+
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--orange-dk)); color: #fff; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid var(--orange-bd); transition: all 0.18s; user-select: none; box-shadow: 0 2px 8px rgba(249,115,22,0.3); }
+    .avatar:hover { transform: scale(1.05); }
+    .dropdown { display: none; position: absolute; top: calc(100% + 10px); right: 0; background: var(--white); border: 1.5px solid var(--orange-bd); border-radius: var(--radius-lg); min-width: 210px; box-shadow: var(--shadow-lg); z-index: 100; overflow: hidden; animation: dropIn 0.18s ease; }
+    .dropdown.open { display: block; }
+    @keyframes dropIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform: translateY(0); } }
+    .dd-name  { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); padding: 14px 16px 2px; }
+    .dd-email { font-size: 12px; color: var(--text-lt); padding: 0 16px 12px; }
+    .dd-divider { height: 1px; background: var(--orange-bd); }
+    .dd-item { display: flex; align-items: center; gap: 10px; padding: 11px 16px; font-size: 13px; font-weight: 500; color: var(--text-md); text-decoration: none; transition: background 0.15s; cursor: pointer; }
+    .dd-item:hover { background: var(--bg); }
+    .dd-logout { color: var(--red); }
+    .dd-logout:hover { background: var(--red-lt); }
+
+    /* ── Main ── */
+    .main { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
+
+    /* ── Page header ── */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+    .page-header h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+    .page-header p  { font-size: 13px; color: var(--text-lt); margin-top: 3px; }
+
+    /* ── Filter tabs ── */
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .filter-tab { padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--orange-bd); background: var(--white); font-size: 12px; font-weight: 600; color: var(--text-lt); cursor: pointer; transition: all 0.18s; }
+    .filter-tab:hover { border-color: var(--orange); color: var(--orange); }
+    .filter-tab.active { background: var(--orange); border-color: var(--orange); color: #fff; box-shadow: 0 2px 8px rgba(249,115,22,0.3); }
+
+    /* ── Trip card ── */
+    .trip-card {
+      background: var(--white); border: 1.5px solid var(--orange-bd);
+      border-radius: var(--radius-lg); padding: 1.25rem;
+      margin-bottom: 12px; transition: box-shadow 0.18s, border-color 0.18s;
+      position: relative; overflow: hidden;
+    }
+    .trip-card:hover { box-shadow: var(--shadow); border-color: #fb923c; }
+    .trip-card.active-card { border-color: var(--orange); box-shadow: 0 4px 20px rgba(249,115,22,0.15); }
+    .trip-card.active-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--orange); }
+
+    .trip-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+    .trip-ref-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .trip-ref  { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; color: var(--orange); }
+    .trip-date { font-size: 11px; color: var(--text-lt); }
+    .trip-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .badge { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+    .badge-accepted        { background: var(--green-lt);  color: #15803d;  border: 1px solid var(--green-bd); }
+    .badge-completed       { background: var(--blue-lt);   color: var(--blue);  border: 1px solid var(--blue-bd); }
+    .badge-pending         { background: var(--yellow-lt); color: var(--yellow); border: 1px solid var(--yellow-bd); }
+    .badge-cancelled       { background: var(--red-lt);    color: #991b1b;  border: 1px solid var(--red-bd); }
+    .badge-in-transit      { background: #ede9fe;           color: #6d28d9;  border: 1px solid #a78bfa; }
+    .badge-awaiting        { background: #fff3cd;           color: #92400e;  border: 1px solid #fbbf24; }
+
+    .trip-route { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+    .trip-arrow { color: var(--orange); font-size: 18px; flex-shrink: 0; }
+    .trip-place { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .trip-details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 500px) { .trip-details { grid-template-columns: repeat(2, 1fr); } }
+    .detail-chip { background: var(--bg); border: 1px solid var(--orange-bd); border-radius: var(--radius-sm); padding: 6px 10px; }
+    .detail-chip-label { font-size: 10px; color: var(--text-lt); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .detail-chip-val   { font-size: 12px; font-weight: 600; color: var(--text-md); }
+
+    .trip-recipient { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border-radius: var(--radius-sm); margin-bottom: 10px; font-size: 12px; color: var(--text-md); }
+
+    .trip-earning-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--green-lt); border: 1px solid var(--green-bd); border-radius: var(--radius-sm); }
+    .trip-earning-lbl { font-size: 12px; color: #15803d; font-weight: 600; }
+    .trip-earning-amt { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: var(--green); }
+
+    /* Awaiting payment notice */
+    .trip-awaiting-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fbbf24; border-radius: var(--radius-sm); font-size: 12px; color: #92400e; }
+
+    .trip-actions { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--orange-bd); }
+    .btn-action { padding: 10px 20px; border-radius: 10px; border: none; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.18s; display: flex; align-items: center; gap: 6px; }
+    .btn-start  { background: linear-gradient(135deg, var(--orange), var(--orange-dk)); color: #fff; box-shadow: 0 3px 10px rgba(249,115,22,0.3); }
+    .btn-start:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(249,115,22,0.4); }
+    .btn-end    { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; box-shadow: 0 3px 10px rgba(22,163,74,0.3); }
+    .btn-end:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(22,163,74,0.4); }
+    .btn-route  { background: var(--white); color: var(--orange); border: 1.5px solid var(--orange-bd); }
+    .btn-route:hover { border-color: var(--orange); background: var(--orange-lt); }
+
+    /* ── Route modal ── */
+    .route-overlay { display: none; position: fixed; inset: 0; background: rgba(26,15,0,0.55); z-index: 300; align-items: center; justify-content: center; padding: 1rem; }
+    .route-overlay.open { display: flex; }
+    .route-modal { background: var(--white); border-radius: var(--radius-lg); width: 100%; max-width: 560px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); }
+    .route-modal-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1.5px solid var(--orange-bd); gap: 10px; }
+    .route-modal-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: var(--text); }
+    .route-modal-sub { font-size: 12px; color: var(--text-lt); margin-top: 2px; }
+    .route-modal-close { background: none; border: none; font-size: 18px; color: var(--text-lt); cursor: pointer; line-height: 1; padding: 4px; }
+    #route-map { width: 100%; height: 320px; background: var(--bg); }
+    .route-modal-stats { display: flex; gap: 10px; padding: 0.875rem 1.25rem; border-top: 1px solid var(--orange-bd); }
+    .route-stat { flex: 1; text-align: center; }
+    .route-stat-val { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: var(--text); }
+    .route-stat-lbl { font-size: 10px; color: var(--text-lt); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+    .route-modal-actions { padding: 0 1.25rem 1.25rem; }
+    .route-modal-msg { padding: 2.5rem 1.25rem; text-align: center; color: var(--text-lt); font-size: 13px; }
+
+    /* ── Summary strip ── */
+    .summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+    @media (max-width: 600px) { .summary-strip { grid-template-columns: repeat(2, 1fr); } }
+    .sum-card { background: var(--white); border: 1.5px solid var(--orange-bd); border-radius: var(--radius-md); padding: 0.875rem 1rem; text-align: center; }
+    .sum-card.hi { background: linear-gradient(135deg, var(--orange), var(--orange-dk)); border-color: var(--orange); }
+    .sum-num  { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text); }
+    .sum-card.hi .sum-num { color: #fff; }
+    .sum-lbl  { font-size: 11px; color: var(--text-lt); margin-top: 3px; font-weight: 600; }
+    .sum-card.hi .sum-lbl { color: #fed7aa; }
+
+    .empty-state { text-align: center; padding: 4rem 1rem; color: var(--text-lt); }
+    .empty-state .empty-icon { font-size: 52px; margin-bottom: 1rem; opacity: 0.7; }
+    .empty-state p { font-size: 14px; line-height: 1.7; }
+
+    .loading { text-align: center; padding: 3rem; color: var(--text-lt); font-size: 14px; }
+
+    @media (max-width: 520px) {
+      .topbar { padding: 0.75rem 1rem; }
+      .main { padding: 1rem; }
+      .filter-tabs { gap: 4px; }
+      .filter-tab { padding: 6px 12px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+        <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+      </svg>
+      <div class="driver-badge">Driver</div>
+    </div>
+    <div style="flex:1;">
+      <div class="topbar-brand">Cargo<span>Connect</span></div>
+    </div>
+
+    <a href="index.html" class="nav-link">🏠 Dashboard</a>
+
+    <div class="avatar-wrap" id="avatar-wrap">
+      <div class="avatar" id="nav-avatar" onclick="toggleDropdown()">?</div>
+      <div class="dropdown" id="avatar-dropdown">
+        <div class="dd-name"  id="dd-name">—</div>
+        <div class="dd-email" id="dd-email">—</div>
+        <div class="dd-divider"></div>
+        <a href="index.html"  class="dd-item">🏠 Dashboard</a>
+        <div class="dd-divider"></div>
+        <a href="logout.php"  class="dd-item dd-logout">🚪 Log out</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="page-header">
+      <div>
+        <h1>My trips</h1>
+        <p>Your complete delivery history</p>
+      </div>
+    </div>
+
+    <!-- Summary strip -->
+    <div class="summary-strip" id="summary-strip" style="display:none;">
+      <div class="sum-card"><div class="sum-num" id="sum-total">—</div><div class="sum-lbl">Total trips</div></div>
+      <div class="sum-card"><div class="sum-num" id="sum-completed">—</div><div class="sum-lbl">Completed</div></div>
+      <div class="sum-card"><div class="sum-num" id="sum-active">—</div><div class="sum-lbl">Active now</div></div>
+      <div class="sum-card hi"><div class="sum-num" id="sum-earned">—</div><div class="sum-lbl">Total earned</div></div>
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="filter-tabs">
+      <div class="filter-tab active" onclick="filterBy('all', this)">All</div>
+      <div class="filter-tab" onclick="filterBy('active', this)">Active</div>
+      <div class="filter-tab" onclick="filterBy('awaiting_payment', this)">Awaiting payment</div>
+      <div class="filter-tab" onclick="filterBy('completed', this)">Completed</div>
+    </div>
+
+    <div id="trips-list">
+      <div class="loading">Loading your trips…</div>
+    </div>
+  </div>
+
+  <!-- Route preview modal -->
+  <div class="route-overlay" id="route-overlay">
+    <div class="route-modal">
+      <div class="route-modal-head">
+        <div>
+          <div class="route-modal-title" id="route-modal-title">Route</div>
+          <div class="route-modal-sub" id="route-modal-sub"></div>
+        </div>
+        <button class="route-modal-close" onclick="closeRouteModal()">✕</button>
+      </div>
+      <div id="route-map"></div>
+      <div class="route-modal-stats" id="route-modal-stats" style="display:none;">
+        <div class="route-stat"><div class="route-stat-val" id="route-stat-distance">—</div><div class="route-stat-lbl">Distance</div></div>
+        <div class="route-stat"><div class="route-stat-val" id="route-stat-duration">—</div><div class="route-stat-lbl">Est. drive time</div></div>
+      </div>
+      <div class="route-modal-actions">
+        <a class="btn-action btn-start" id="route-navigate-link" href="#" target="_blank" rel="noopener"
+           style="display:flex;justify-content:center;text-decoration:none;">Navigate in Google Maps →</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+let allTrips    = [];
+let currentFilter = 'all';
+
+// ── Status helpers ────────────────────────────
+function badgeClass(t) {
+  if (t.status === 'in_transit')       return 'badge badge-in-transit';
+  if (t.status === 'awaiting_payment') return 'badge badge-awaiting';
+  if (t.status === 'delivered')        return 'badge badge-completed';
+  if (t.status === 'confirmed')        return 'badge badge-accepted';
+  if (t.status === 'cancelled')        return 'badge badge-cancelled';
+  return 'badge badge-pending';
+}
+function badgeLabel(t) {
+  const map = { in_transit:'In transit', awaiting_payment:'Awaiting payment', delivered:'Delivered', confirmed:'Confirmed', cancelled:'Cancelled', pending:'Pending' };
+  return map[t.status] || t.status;
+}
+function driverBadgeClass(s) {
+  if (s === 'completed') return 'badge badge-completed';
+  if (s === 'accepted')  return 'badge badge-accepted';
+  return 'badge badge-pending';
+}
+
+// ── Render trips ──────────────────────────────
+function renderTrips(trips) {
+  const list = document.getElementById('trips-list');
+  if (trips.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🚛</div>
+        <p>${currentFilter === 'all'
+          ? "You haven't completed any trips yet.<br>Once you're matched to a booking it will appear here."
+          : `No ${currentFilter.replace('_',' ')} trips found.`}</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = trips.map(t => {
+    const isActive   = t.status === 'confirmed' || t.status === 'in_transit';
+    const isAwaiting = t.status === 'awaiting_payment';
+    const earned     = parseFloat(t.earning || 0);
+
+    const earningRow = earned > 0
+      ? `<div class="trip-earning-row">
+           <span class="trip-earning-lbl">💰 Your earnings</span>
+           <span class="trip-earning-amt">KES ${earned.toLocaleString(undefined,{minimumFractionDigits:2})}</span>
+         </div>`
+      : '';
+
+    const awaitingRow = isAwaiting
+      ? `<div class="trip-awaiting-row">⏳ Delivery confirmed — awaiting admin payment authorisation</div>`
+      : '';
+
+    const recipientRow = t.recipient_name
+      ? `<div class="trip-recipient">👤 <strong>${t.recipient_name}</strong>&nbsp;·&nbsp;📞 ${t.recipient_phone}</div>`
+      : '';
+
+    const actions = isActive
+      ? `<div class="trip-actions">
+           ${t.status === 'confirmed'
+             ? `<button class="btn-action btn-start" onclick="doAccept(${t.id})">Start trip 🚛</button>`
+             : `<button class="btn-action btn-end"   onclick="doEnd(${t.id})">End trip ✅</button>
+                <button class="btn-action btn-route" onclick="openRouteModal(${t.id})">Route 🗺️</button>`}
+         </div>`
+      : '';
+
+    const deliveredAt = t.delivered_at
+      ? `<span class="trip-date" style="color:#15803d;">✅ Delivered: ${new Date(t.delivered_at).toLocaleString()}</span>`
+      : '';
+
+    return `
+      <div class="trip-card ${isActive ? 'active-card' : ''}">
+        <div class="trip-top">
+          <div class="trip-ref-wrap">
+            <span class="trip-ref">${t.ref_number}</span>
+            <span class="trip-date">📅 Pickup: ${t.pickup_date}</span>
+            ${deliveredAt}
+          </div>
+          <div class="trip-badges">
+            <span class="${badgeClass(t)}">${badgeLabel(t)}</span>
+            <span class="${driverBadgeClass(t.driver_status)}">${t.driver_status.charAt(0).toUpperCase()+t.driver_status.slice(1)}</span>
+          </div>
+        </div>
+
+        <div class="trip-route">
+          <span class="trip-place">${t.origin}</span>
+          <span class="trip-arrow">→</span>
+          <span class="trip-place">${t.destination}</span>
+        </div>
+
+        <div class="trip-details">
+          <div class="detail-chip"><div class="detail-chip-label">Cargo</div><div class="detail-chip-val">${t.cargo_type}</div></div>
+          <div class="detail-chip"><div class="detail-chip-label">Priority</div><div class="detail-chip-val">${t.priority}</div></div>
+          <div class="detail-chip"><div class="detail-chip-label">Created</div><div class="detail-chip-val">${new Date(t.created_at).toLocaleDateString()}</div></div>
+        </div>
+
+        ${recipientRow}
+        ${awaitingRow}
+        ${earningRow}
+        ${actions}
+      </div>`;
+  }).join('');
+}
+
+// ── Filter ────────────────────────────────────
+function filterBy(filter, el) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+
+  let filtered;
+  if (filter === 'all')             filtered = allTrips;
+  else if (filter === 'active')     filtered = allTrips.filter(t => t.status === 'confirmed' || t.status === 'in_transit');
+  else if (filter === 'awaiting_payment') filtered = allTrips.filter(t => t.status === 'awaiting_payment');
+  else if (filter === 'completed')  filtered = allTrips.filter(t => t.status === 'delivered');
+  else filtered = allTrips.filter(t => t.status === filter);
+
+  renderTrips(filtered);
+}
+
+// ── Trip actions ──────────────────────────────
+function doAccept(id) {
+  if (!confirm('Start this trip? The customer will be notified.')) return;
+  fetch('accept_trip.php', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({booking_id:id}) })
+    .then(r=>r.json()).then(res=>{ if(res.success){alert(res.message);loadTrips();}else alert(res.message); });
+}
+function doEnd(id) {
+  if (!confirm('Confirm delivery? This will notify the admin for payment authorisation.')) return;
+  fetch('end_trip.php', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({booking_id:id}) })
+    .then(r=>r.json()).then(res=>{ if(res.success){alert(res.message);loadTrips();}else alert(res.message); });
+}
+
+// ── Route preview modal ───────────────────────
+let routeMap = null, routeLayer = null, routeOriginMarker = null, routeDestMarker = null;
+
+function openRouteModal(id) {
+  const trip = allTrips.find(t => t.id === id);
+  if (!trip) return;
+
+  document.getElementById('route-modal-title').textContent = trip.origin + ' → ' + trip.destination;
+  document.getElementById('route-modal-sub').textContent    = 'Ref: ' + trip.ref_number;
+  document.getElementById('route-modal-stats').style.display = 'none';
+  document.getElementById('route-overlay').classList.add('open');
+
+  const gmapsUrl = 'https://www.google.com/maps/dir/?api=1'
+    + '&origin=' + encodeURIComponent(trip.origin)
+    + '&destination=' + encodeURIComponent(trip.destination)
+    + '&travelmode=driving';
+  document.getElementById('route-navigate-link').href = gmapsUrl;
+
+  if (!routeMap) {
+    routeMap = L.map('route-map').setView([0.0236, 37.9062], 7); // Kenya center
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(routeMap);
+  }
+  setTimeout(() => routeMap.invalidateSize(), 50);
+
+  fetch('../get_route.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ origin: trip.origin, destination: trip.destination })
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (!res.success) {
+      document.getElementById('route-modal-sub').textContent = res.message || 'Could not load the route.';
+      return;
+    }
+    drawTripRoute(res);
+    document.getElementById('route-stat-distance').textContent = res.distance_txt;
+    document.getElementById('route-stat-duration').textContent = res.duration_txt;
+    document.getElementById('route-modal-stats').style.display = 'flex';
+  })
+  .catch(() => { document.getElementById('route-modal-sub').textContent = 'Could not load the route. Check your connection.'; });
+}
+
+function drawTripRoute(data) {
+  if (!routeMap) return;
+  if (routeLayer)         routeMap.removeLayer(routeLayer);
+  if (routeOriginMarker)  routeMap.removeLayer(routeOriginMarker);
+  if (routeDestMarker)    routeMap.removeLayer(routeDestMarker);
+
+  if (data.route_coords && data.route_coords.length > 0) {
+    routeLayer = L.polyline(data.route_coords, { color: '#f97316', weight: 5 }).addTo(routeMap);
+    routeMap.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+  }
+  if (data.origin_lat && data.origin_lng) {
+    routeOriginMarker = L.circleMarker([data.origin_lat, data.origin_lng], {
+      radius: 8, fillColor: '#f97316', color: '#fff', weight: 2, fillOpacity: 1
+    }).addTo(routeMap).bindPopup('📍 Pickup: ' + (data.origin_name || ''));
+  }
+  if (data.dest_lat && data.dest_lng) {
+    routeDestMarker = L.circleMarker([data.dest_lat, data.dest_lng], {
+      radius: 8, fillColor: '#eab308', color: '#fff', weight: 2, fillOpacity: 1
+    }).addTo(routeMap).bindPopup('🏁 Destination: ' + (data.dest_name || ''));
+  }
+}
+
+function closeRouteModal() {
+  document.getElementById('route-overlay').classList.remove('open');
+}
+
+// ── Avatar dropdown ───────────────────────────
+function toggleDropdown() { document.getElementById('avatar-dropdown').classList.toggle('open'); }
+document.addEventListener('click', e => {
+  const w = document.getElementById('avatar-wrap');
+  if (w && !w.contains(e.target)) document.getElementById('avatar-dropdown').classList.remove('open');
+});
+
+// ── Load trips ────────────────────────────────
+function loadTrips() {
+  fetch('dashboard.php')
+    .then(r => r.json())
+    .then(res => {
+      if (!res.success) { window.location.href = 'auth.html'; return; }
+
+      const driver = res.driver;
+      const trips  = res.trips;
+      const earned = res.earnings;
+
+      // Topbar
+      const initials = driver.full_name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      document.getElementById('nav-avatar').textContent = initials;
+      document.getElementById('dd-name').textContent    = driver.full_name;
+      document.getElementById('dd-email').textContent   = driver.email;
+
+      allTrips = trips;
+
+      // Summary strip
+      const active    = trips.filter(t => t.status==='confirmed'||t.status==='in_transit').length;
+      const completed = trips.filter(t => t.status==='delivered').length;
+      document.getElementById('sum-total').textContent     = trips.length;
+      document.getElementById('sum-completed').textContent = completed;
+      document.getElementById('sum-active').textContent    = active;
+      document.getElementById('sum-earned').textContent    = 'KES ' + earned.total;
+      document.getElementById('summary-strip').style.display = 'grid';
+
+      // Update page sub title
+      document.querySelector('.page-header p').textContent =
+        `${trips.length} trip${trips.length!==1?'s':''} · ${completed} delivered`;
+
+      filterBy(currentFilter, document.querySelector('.filter-tab.active'));
+    })
+    .catch(() => {
+      document.getElementById('trips-list').innerHTML =
+        '<div class="empty-state"><div class="empty-icon">⚠️</div><p>Could not load trips. Check your connection.</p></div>';
+    });
+}
+
+// ── Init ──────────────────────────────────────
+(function init() {
+  fetch('check_session.php').then(r=>r.json()).then(res=>{
+    if (!res.logged_in) { window.location.href = 'auth.html'; return; }
+    loadTrips();
+  });
+})();
+</script>
+</body>
+</html>

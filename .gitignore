@@ -1,0 +1,22 @@
+# Dependencies (installed automatically during Clever Cloud's build / local composer install)
+/vendor/
+
+# Python ML environment/artifacts — not deployed yet, and too large for git
+/venv/
+/ml/venv/
+/ml/data/
+/ml/model.pkl
+/ml/__pycache__/
+__pycache__/
+*.pyc
+
+# Local tooling / editor
+/.claude/
+.vscode/
+
+# OS cruft
+Thumbs.db
+.DS_Store
+
+# Scratch/test files
+_test_session.php

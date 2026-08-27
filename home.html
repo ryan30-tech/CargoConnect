@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CargoConnect</title>
+<meta name="description" content="CargoConnect connects shippers with vetted drivers for fast, secure, AI-priced cargo transport across Kenya.">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --orange:     #f97316;
+    --orange-dk:  #ea6c0a;
+    --orange-lt:  #fff3e8;
+    --orange-bd:  #fde3c2;
+    --navy:       #150c22;
+    --navy-2:     #241333;
+    --bg:         #fff8f0;
+    --text:       #1a0f00;
+    --text-md:    #6b3f1a;
+    --text-lt:    #9a6b3a;
+    --white:      #ffffff;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; }
+
+  /* ══════════════════ TOPBAR ══════════════════ */
+  .topbar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 1.5rem clamp(1.25rem, 5vw, 3.5rem);
+  }
+  .topbar-logo {
+    width: 42px; height: 42px; background: var(--orange);
+    border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; box-shadow: 0 4px 14px rgba(249,115,22,0.35);
+  }
+  .topbar-brand { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.4px; }
+  .topbar-brand span { color: var(--orange); }
+  .topbar-tagline { font-size: 11.5px; color: rgba(255,255,255,0.65); margin-top: 1px; }
+
+  /* ══════════════════ HERO ══════════════════ */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% 10%, rgba(249,115,22,0.35), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 85%, rgba(249,115,22,0.25), transparent 55%),
+      linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 55%, #1a0f00 100%);
+    overflow: hidden;
+    padding: 7rem 1.5rem 4rem;
+  }
+
+  /* Animated route lines */
+  .hero-routes { position: absolute; inset: 0; z-index: 0; opacity: 0.55; }
+  .hero-routes svg { width: 100%; height: 100%; }
+  .route-path {
+    fill: none; stroke: var(--orange); stroke-width: 1.4; stroke-linecap: round;
+    stroke-dasharray: 8 10; opacity: 0.5;
+    animation: dashMove 18s linear infinite;
+  }
+  .route-path.slow { animation-duration: 28s; opacity: 0.3; stroke: #fff; }
+  @keyframes dashMove { to { stroke-dashoffset: -400; } }
+
+  /* Floating dots (map pins / cargo pulses) */
+  .hero-dot {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--orange); box-shadow: 0 0 0 0 rgba(249,115,22,0.6);
+    animation: pulseDot 3s ease-out infinite;
+  }
+  @keyframes pulseDot {
+    0%   { box-shadow: 0 0 0 0 rgba(249,115,22,0.55); }
+    70%  { box-shadow: 0 0 0 14px rgba(249,115,22,0); }
+    100% { box-shadow: 0 0 0 0 rgba(249,115,22,0); }
+  }
+
+  .hero-inner {
+    position: relative; z-index: 2;
+    max-width: 1080px; width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(249,115,22,0.14); border: 1.5px solid rgba(249,115,22,0.4);
+    border-radius: 30px; padding: 7px 16px;
+    font-size: 12.5px; font-weight: 600; color: #ffd8b0;
+    margin-bottom: 1.75rem;
+    backdrop-filter: blur(6px);
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.1rem, 5.4vw, 3.6rem);
+    font-weight: 800; line-height: 1.12; letter-spacing: -1px;
+    color: #fff; max-width: 820px;
+    margin-bottom: 1.25rem;
+  }
+  .hero h1 .hl { color: var(--orange); }
+
+  .hero-sub {
+    font-size: clamp(14px, 1.6vw, 16.5px);
+    color: rgba(255,255,255,0.72);
+    max-width: 560px; line-height: 1.65;
+    margin-bottom: 2.5rem;
+  }
+
+  /* Choice cards */
+  .choice-row {
+    display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center;
+    width: 100%; max-width: 720px;
+    margin-bottom: 2.25rem;
+  }
+
+  .choice-card {
+    flex: 1; min-width: 260px;
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 20px;
+    padding: 1.75rem 1.5rem;
+    text-align: left;
+    text-decoration: none;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    position: relative; overflow: hidden;
+  }
+  .choice-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--orange);
+    background: rgba(249,115,22,0.10);
+  }
+  .choice-icon-wrap {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, var(--orange), var(--orange-dk));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 6px 18px rgba(249,115,22,0.4);
+  }
+  .choice-title {
+    font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; color: #fff;
+  }
+  .choice-desc { font-size: 12.5px; color: rgba(255,255,255,0.62); line-height: 1.55; }
+  .choice-cta {
+    margin-top: 6px; display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Syne', sans-serif; font-size: 12.5px; font-weight: 700; color: var(--orange);
+  }
+  .choice-card:hover .choice-cta { color: #ffb37a; }
+
+  .hero-note { font-size: 11.5px; color: rgba(255,255,255,0.4); }
+  .hero-note a { color: rgba(255,255,255,0.7); text-decoration: underline; }
+
+  .scroll-cue {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    z-index: 2; color: rgba(255,255,255,0.45); font-size: 20px;
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+
+  /* ══════════════════ WHY SECTION ══════════════════ */
+  .section { padding: 4.5rem clamp(1.25rem, 5vw, 3.5rem); max-width: 1080px; margin: 0 auto; }
+
+  .section-eyebrow {
+    font-family: 'Syne', sans-serif; font-size: 11.5px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--orange);
+    text-align: center; margin-bottom: 10px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800;
+    text-align: center; color: var(--text); margin-bottom: 2.5rem; letter-spacing: -0.5px;
+  }
+
+  .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; }
+  @media (max-width: 900px) { .why-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 500px) { .why-grid { grid-template-columns: 1fr; } }
+
+  .why-card {
+    background: var(--white); border: 1.5px solid var(--orange-bd);
+    border-radius: 16px; padding: 1.5rem 1.25rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .why-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(249,115,22,0.14); }
+  .why-icon {
+    width: 42px; height: 42px; border-radius: 12px; background: var(--orange-lt);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 12px;
+  }
+  .why-card h3 { font-family: 'Syne', sans-serif; font-size: 14.5px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .why-card p { font-size: 12.5px; color: var(--text-lt); line-height: 1.6; }
+
+  /* ══════════════════ SERVICES ══════════════════ */
+  .services-section { background: var(--orange-lt); border-top: 1.5px solid var(--orange-bd); border-bottom: 1.5px solid var(--orange-bd); }
+  .cargo-chip-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .cargo-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--white); border: 1.5px solid var(--orange-bd); border-radius: 30px;
+    padding: 9px 18px; font-size: 13px; font-weight: 600; color: var(--text-md);
+  }
+  .cargo-chip .ic { font-size: 16px; }
+
+  /* ══════════════════ HOW IT WORKS ══════════════════ */
+  .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; counter-reset: step; }
+  @media (max-width: 760px) { .steps-grid { grid-template-columns: 1fr; } }
+  .step-card { position: relative; padding: 1.5rem 1.25rem 1.5rem 1.5rem; border-left: 2.5px solid var(--orange-bd); }
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--orange); color: #fff; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    margin-left: -1.75rem; margin-bottom: 12px;
+    box-shadow: 0 0 0 5px var(--bg);
+  }
+  .step-card h3 { font-family: 'Syne', sans-serif; font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+  .step-card p { font-size: 12.5px; color: var(--text-lt); line-height: 1.6; }
+
+  /* ══════════════════ FINAL CTA ══════════════════ */
+  .final-cta {
+    background: linear-gradient(135deg, var(--navy), var(--navy-2));
+    border-radius: 24px; margin: 0 clamp(1.25rem, 5vw, 3.5rem) 4.5rem;
+    padding: 3rem 2rem; text-align: center; position: relative; overflow: hidden;
+  }
+  .final-cta::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 500px 300px at 50% 0%, rgba(249,115,22,0.3), transparent 70%);
+  }
+  .final-cta-inner { position: relative; z-index: 1; }
+  .final-cta h2 { font-family: 'Syne', sans-serif; font-size: clamp(1.3rem, 2.6vw, 1.8rem); font-weight: 800; color: #fff; margin-bottom: 10px; }
+  .final-cta p { font-size: 13.5px; color: rgba(255,255,255,0.65); margin-bottom: 1.75rem; }
+  .final-btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .final-btn {
+    padding: 12px 26px; border-radius: 12px; text-decoration: none;
+    font-family: 'Syne', sans-serif; font-size: 13.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .final-btn.primary { background: var(--orange); color: #fff; box-shadow: 0 6px 20px rgba(249,115,22,0.4); }
+  .final-btn.secondary { background: rgba(255,255,255,0.08); color: #fff; border: 1.5px solid rgba(255,255,255,0.25); }
+  .final-btn:hover { transform: translateY(-2px); }
+
+  /* ══════════════════ FOOTER ══════════════════ */
+  footer { text-align: center; padding: 2rem 1.5rem 3rem; font-size: 12px; color: var(--text-lt); }
+  footer .fbrand { font-family: 'Syne', sans-serif; font-weight: 800; color: var(--text); }
+  footer .fbrand span { color: var(--orange); }
+</style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+        <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+      </svg>
+    </div>
+    <div>
+      <div class="topbar-brand">Cargo<span>Connect</span></div>
+      <div class="topbar-tagline">Smart goods transport — anytime, anywhere</div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-routes">
+      <svg viewBox="0 0 1200 800" preserveAspectRatio="none">
+        <path class="route-path" d="M-50,620 C 250,520 350,700 620,560 S 950,380 1250,460" />
+        <path class="route-path slow" d="M-50,180 C 300,120 420,280 700,200 S 1000,60 1250,140" />
+        <path class="route-path" d="M-50,420 C 220,380 480,460 760,380 S 1050,300 1250,340" />
+      </svg>
+      <div class="hero-dot" style="top:38%; left:22%;"></div>
+      <div class="hero-dot" style="top:58%; left:68%; animation-delay:1s;"></div>
+      <div class="hero-dot" style="top:22%; left:78%; animation-delay:2s;"></div>
+    </div>
+
+    <div class="hero-inner">
+      <div class="hero-badge">🚛 AI-priced trips · M-Pesa escrow · Vetted drivers</div>
+      <h1>Move your cargo with <span class="hl">CargoConnect</span></h1>
+      <p class="hero-sub">
+        From a single parcel to a 30-tonne lorry load — book a vetted driver in minutes,
+        track every shipment, and pay securely. Or drive for us and earn on your own schedule.
+      </p>
+
+      <div class="choice-row">
+        <a class="choice-card" href="auth.html" target="_blank" rel="noopener">
+          <div class="choice-icon-wrap">📦</div>
+          <div class="choice-title">Continue as Customer</div>
+          <div class="choice-desc">Book a shipment, get an instant AI-estimated fare, and track your delivery door to door.</div>
+          <span class="choice-cta">Ship something →</span>
+        </a>
+        <a class="choice-card" href="driver/auth.html" target="_blank" rel="noopener">
+          <div class="choice-icon-wrap">🚚</div>
+          <div class="choice-title">Continue as Driver</div>
+          <div class="choice-desc">Go online, accept jobs that match your vehicle, and get paid out after every confirmed delivery.</div>
+          <span class="choice-cta">Start earning →</span>
+        </a>
+      </div>
+
+      <div class="hero-note">Already booking? <a href="auth.html" target="_blank" rel="noopener">Customer login</a> · <a href="driver/auth.html" target="_blank" rel="noopener">Driver login</a></div>
+    </div>
+
+    <div class="scroll-cue">⌄</div>
+  </section>
+
+  <!-- WHY CHOOSE US -->
+  <section class="section">
+    <div class="section-eyebrow">Why CargoConnect</div>
+    <div class="section-title">Built for reliable, transparent freight</div>
+    <div class="why-grid">
+      <div class="why-card">
+        <div class="why-icon">🤖</div>
+        <h3>AI-estimated pricing</h3>
+        <p>Fair, upfront fares calculated from real route distance, demand and cargo type — no haggling.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">🔒</div>
+        <h3>Secure escrow payment</h3>
+        <p>Full fare is paid via M-Pesa at booking and held until your delivery is confirmed complete.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">✅</div>
+        <h3>Vetted drivers</h3>
+        <p>Every driver is verified with licence and vehicle checks, and rated after each trip.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">🗺️</div>
+        <h3>Real-time tracking</h3>
+        <p>Live route summaries, SMS &amp; email updates, and proof of delivery on request.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section class="section services-section">
+    <div class="section-eyebrow">What we move</div>
+    <div class="section-title">One platform, every kind of cargo</div>
+    <div class="cargo-chip-row">
+      <div class="cargo-chip"><span class="ic">📦</span> General goods</div>
+      <div class="cargo-chip"><span class="ic">❄️</span> Cold chain</div>
+      <div class="cargo-chip"><span class="ic">🏗️</span> Heavy equipment</div>
+      <div class="cargo-chip"><span class="ic">🧪</span> Hazardous</div>
+      <div class="cargo-chip"><span class="ic">📺</span> Electronics</div>
+      <div class="cargo-chip"><span class="ic">🌿</span> Perishable</div>
+      <div class="cargo-chip"><span class="ic">🧱</span> Construction materials</div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section">
+    <div class="section-eyebrow">How it works</div>
+    <div class="section-title">Booked and moving in three steps</div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h3>Tell us the route &amp; cargo</h3>
+        <p>Enter pickup, destination and what you're shipping. Get an instant AI fare estimate.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h3>Pay &amp; get matched</h3>
+        <p>Confirm with M-Pesa and we assign a vetted driver with the right vehicle for your load.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h3>Track to delivery</h3>
+        <p>Follow your shipment in real time and rate your driver once it arrives safely.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <div class="final-cta">
+    <div class="final-cta-inner">
+      <h2>Ready to move something — or start driving?</h2>
+      <p>Pick a side. Setup takes less than two minutes.</p>
+      <div class="final-btn-row">
+        <a class="final-btn primary" href="auth.html" target="_blank" rel="noopener">📦 Continue as Customer</a>
+        <a class="final-btn secondary" href="driver/auth.html" target="_blank" rel="noopener">🚚 Continue as Driver</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="fbrand">Cargo<span>Connect</span></div>
+    <div style="margin-top:6px;">Smart goods transport — anytime, anywhere.</div>
+  </footer>
+
+</body>
+</html>

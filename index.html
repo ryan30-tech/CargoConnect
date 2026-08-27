@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CC – Booking Form</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    /* ── Payment modal styles ── */
+    #payment-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55); z-index: 300;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+    .pay-modal {
+      background: #fff; border-radius: 20px; border: 1.5px solid #fde3c2;
+      padding: 2rem; width: 100%; max-width: 420px;
+      animation: dropIn 0.2s ease;
+    }
+    .pay-step { display: none; }
+    .pay-step.active { display: block; }
+
+    .pay-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #1a0f00; margin-bottom: 4px; }
+    .pay-sub   { font-size: 13px; color: #9a6b3a; margin-bottom: 1.5rem; }
+
+    .pay-breakdown {
+      background: #fff8f0; border: 1.5px solid #fde3c2;
+      border-radius: 12px; padding: 1rem; margin-bottom: 1.25rem;
+    }
+    .pay-row { display: flex; justify-content: space-between; font-size: 13px; color: #6b3f1a; padding: 4px 0; }
+    .pay-row.muted { color: #9a6b3a; font-size: 12px; }
+    .pay-divider { height: 1px; background: #fde3c2; margin: 8px 0; }
+    .pay-total-row { display: flex; justify-content: space-between; align-items: center; }
+    .pay-total-lbl { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: #c2410c; }
+    .pay-total-amt { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #f97316; }
+    .pay-note { font-size: 11px; color: #9a6b3a; margin-top: 6px; }
+
+    .pay-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .pay-label { font-size: 12px; font-weight: 500; color: #6b3f1a; }
+    .pay-input {
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      padding: 11px 14px; border-radius: 10px;
+      border: 1.5px solid #fde3c2; background: #fff8f0;
+      color: #1a0f00; outline: none; width: 100%;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .pay-input:focus { border-color: #f97316; background: #fff; }
+    .pay-err { font-size: 11px; color: #ef4444; min-height: 16px; }
+
+    .pay-btn-row { display: flex; gap: 10px; }
+    .pay-btn-cancel {
+      flex: 1; padding: 12px; border-radius: 10px;
+      border: 1.5px solid #fde3c2; background: #fff8f0;
+      font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+      color: #6b3f1a; cursor: pointer; transition: all 0.18s;
+    }
+    .pay-btn-cancel:hover { border-color: #fb923c; }
+    .pay-btn-primary {
+      flex: 2; padding: 12px; border-radius: 10px; border: none;
+      background: #f97316; font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 700; color: #fff;
+      cursor: pointer; transition: all 0.18s;
+    }
+    .pay-btn-primary:hover { background: #ea6c0a; transform: translateY(-1px); }
+    .pay-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .pay-btn-full {
+      width: 100%; padding: 12px; border-radius: 10px; border: none;
+      background: #f97316; font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 700; color: #fff;
+      cursor: pointer; transition: all 0.18s; margin-top: 8px;
+    }
+    .pay-btn-full:hover { background: #ea6c0a; }
+
+    /* Waiting dots */
+    .pay-dots { display: flex; justify-content: center; gap: 8px; margin: 1.5rem 0; }
+    .pay-dot {
+      width: 12px; height: 12px; border-radius: 50%; background: #fde3c2;
+      animation: payBounce 1.2s infinite ease-in-out;
+    }
+    .pay-dot:nth-child(2) { animation-delay: 0.2s; }
+    .pay-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes payBounce {
+      0%,80%,100% { background: #fde3c2; transform: scale(1); }
+      40%          { background: #f97316; transform: scale(1.35); }
+    }
+
+    .pay-success-box {
+      background: #d1f7e0; border: 1.5px solid #22c55e;
+      border-radius: 10px; padding: 12px 14px;
+      font-size: 13px; color: #15803d; margin-bottom: 1rem;
+    }
+    .pay-fail-box {
+      background: #fee2e2; border: 1.5px solid #f87171;
+      border-radius: 10px; padding: 12px 14px;
+      font-size: 13px; color: #991b1b; margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cc-header">
+    <div class="cc-logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+        <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+      </svg>
+    </div>
+    <div style="flex:1;">
+      <div class="cc-brand">Cargo<span>Connect</span></div>
+      <div class="cc-tagline">Smart goods transport — anytime, anywhere</div>
+    </div>
+    <div style="display:flex;gap:4px;align-items:center;">
+      <a href="bookings.html"    style="font-size:13px;font-weight:500;color:#9a6b3a;text-decoration:none;padding:6px 12px;border-radius:8px;transition:all 0.18s;" onmouseover="this.style.background='#fff3e8';this.style.color='#f97316'" onmouseout="this.style.background='';this.style.color='#9a6b3a'">My shipments</a>
+      <a href="addressbook.html" style="font-size:13px;font-weight:500;color:#9a6b3a;text-decoration:none;padding:6px 12px;border-radius:8px;transition:all 0.18s;" onmouseover="this.style.background='#fff3e8';this.style.color='#f97316'" onmouseout="this.style.background='';this.style.color='#9a6b3a'">Address book</a>
+      <a href="profile.html"     style="font-size:13px;font-weight:500;color:#9a6b3a;text-decoration:none;padding:6px 12px;border-radius:8px;transition:all 0.18s;" onmouseover="this.style.background='#fff3e8';this.style.color='#f97316'" onmouseout="this.style.background='';this.style.color='#9a6b3a'">Profile</a>
+    </div>
+    <div class="cc-avatar-wrap" id="avatar-wrap">
+      <div class="cc-avatar" id="nav-avatar" onclick="toggleDropdown()">?</div>
+      <div class="cc-dropdown" id="avatar-dropdown">
+        <div class="cc-dropdown-name" id="dropdown-name">—</div>
+        <div class="cc-dropdown-email" id="dropdown-email">—</div>
+        <div class="cc-dropdown-divider"></div>
+        <a href="logout.php" class="cc-dropdown-item cc-dropdown-logout"><span>🚪</span> Log out</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="cc-card">
+
+    <!-- Progress Steps -->
+    <div class="cc-progress">
+      <div class="cc-step active" id="s1"><div class="cc-step-num">1</div><div class="cc-step-label">Route</div></div>
+      <div class="cc-step-line" id="l1"></div>
+      <div class="cc-step" id="s2"><div class="cc-step-num">2</div><div class="cc-step-label">Cargo</div></div>
+      <div class="cc-step-line" id="l2"></div>
+      <div class="cc-step" id="s3"><div class="cc-step-num">3</div><div class="cc-step-label">Contact</div></div>
+      <div class="cc-step-line" id="l3"></div>
+      <div class="cc-step" id="s4"><div class="cc-step-num">4</div><div class="cc-step-label">Confirm</div></div>
+    </div>
+
+    <!-- STEP 1: Route -->
+    <div class="step-panel active" id="p1">
+      <div class="cc-form-section">
+        <div class="cc-section-title">Pickup &amp; delivery</div>
+        <div class="cc-route-visual">
+          <div class="cc-route-row">
+            <div class="cc-route-dot origin"></div>
+            <span class="cc-route-tag">Origin</span>
+            <div class="cc-field" style="flex:1;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input class="cc-input white" id="origin" placeholder="City, town or address" autocomplete="off" style="flex:1;">
+                <button type="button" id="locate-btn" onclick="detectLocation()" title="Use my current location"
+                  style="padding:8px 10px;border-radius:8px;border:1.5px solid #fde3c2;background:#fff8f0;cursor:pointer;font-size:16px;flex-shrink:0;transition:all 0.18s;white-space:nowrap;display:flex;align-items:center;justify-content:center;"
+                  onmouseover="this.style.borderColor='#f97316'" onmouseout="this.style.borderColor='#fde3c2'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="display:block"><path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 6.72 11.34 7 11.6a1.4 1.4 0 0 0 2 0C13.28 21.34 20 15.25 20 10c0-4.42-3.58-8-8-8Z" fill="#f97316"/><circle cx="12" cy="10" r="2.4" fill="#fff"/></svg></button>
+              </div>
+              <div class="location-suggestions" id="origin-suggestions"></div>
+              <span class="cc-error" id="err-origin"></span>
+              <span id="origin-hint" style="font-size:11px;color:#9a6b3a;font-style:italic;display:none;margin-top:2px;"></span>
+            </div>
+          </div>
+          <div class="cc-connector"><span></span><span></span><span></span></div>
+          <div class="cc-route-row">
+            <div class="cc-route-dot dest"></div>
+            <span class="cc-route-tag">Dest.</span>
+            <div class="cc-field" style="flex:1;">
+              <input class="cc-input white" id="dest" placeholder="Start typing a location…" autocomplete="off">
+              <div class="location-suggestions" id="dest-suggestions"></div>
+              <span class="cc-error" id="err-dest"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Route info card -->
+        <div id="route-info-card" style="display:none;background:#fff3e8;border:1.5px solid #fde3c2;border-radius:12px;padding:1rem 1.25rem;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div style="font-family:Syne,sans-serif;font-size:12px;font-weight:700;color:#f97316;text-transform:uppercase;letter-spacing:1px;">🗺️ Route summary</div>
+            <button type="button" onclick="toggleMap()" id="map-toggle-btn"
+              style="font-size:12px;font-weight:500;color:#f97316;background:none;border:1.5px solid #fde3c2;border-radius:8px;padding:4px 10px;cursor:pointer;">Show map</button>
+          </div>
+          <div style="display:flex;gap:20px;flex-wrap:wrap;">
+            <div><div style="font-size:11px;color:#9a6b3a;margin-bottom:2px;">Distance</div><div style="font-family:Syne,sans-serif;font-size:16px;font-weight:800;color:#1a0f00;" id="route-distance">—</div></div>
+            <div><div style="font-size:11px;color:#9a6b3a;margin-bottom:2px;">Est. drive time</div><div style="font-family:Syne,sans-serif;font-size:16px;font-weight:800;color:#1a0f00;" id="route-duration">—</div></div>
+            <div><div style="font-size:11px;color:#9a6b3a;margin-bottom:2px;">Est. fare (AI)</div><div style="font-family:Syne,sans-serif;font-size:16px;font-weight:800;color:#f97316;" id="route-fare">Calculating…</div></div>
+          </div>
+          <div id="route-demand" style="display:none;font-size:11px;color:#9a6b3a;margin-top:8px;"></div>
+        </div>
+
+        <div class="cc-row">
+          <div class="cc-field">
+            <label class="cc-label">Vehicle type</label>
+            <select class="cc-select" id="vehicle-type" onchange="updateQuote()">
+              <option value="">Auto — match by load (recommended)</option>
+              <option>Pickup Truck</option><option>Minivan</option>
+              <option>3-Tonne Truck</option><option>7-Tonne Truck</option>
+              <option>14-Tonne Lorry</option><option>30-Tonne Lorry</option>
+              <option>Refrigerated Van</option><option>Refrigerated Lorry</option>
+            </select>
+          </div>
+          <div class="cc-field">
+            <label class="cc-label">Estimated load weight (kg)</label>
+            <input type="number" min="0" step="10" class="cc-input" id="load-weight" placeholder="e.g. 500" oninput="updateQuote()">
+          </div>
+        </div>
+
+        <div id="map-container" style="display:none;border-radius:12px;overflow:hidden;margin-bottom:14px;border:1.5px solid #fde3c2;">
+          <div id="route-map" style="height:280px;width:100%;"></div>
+        </div>
+
+        <div class="cc-row">
+          <div class="cc-field">
+            <label class="cc-label">Pickup date <span class="cc-required">*</span></label>
+            <input type="date" class="cc-input" id="pickup-date" onchange="updateQuote()">
+            <span class="cc-error" id="err-pickup-date"></span>
+          </div>
+          <div class="cc-field">
+            <label class="cc-label">Preferred time</label>
+            <select class="cc-select" id="pickup-time" onchange="updateQuote()">
+              <option value="">Select window</option>
+              <option>06:00 – 09:00 AM</option><option>09:00 – 12:00 PM</option>
+              <option>12:00 – 03:00 PM</option><option>03:00 – 06:00 PM</option>
+              <option>06:00 – 09:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="cc-field">
+          <label class="cc-label">Delivery instructions (optional)</label>
+          <textarea class="cc-textarea" placeholder="Gate codes, landmarks, special access info…"></textarea>
+        </div>
+      </div>
+      <div class="cc-btn-row">
+        <button class="cc-btn-next" onclick="nextStep(1)">Continue to cargo details →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Cargo -->
+    <div class="step-panel" id="p2">
+      <div class="cc-form-section">
+        <div class="cc-section-title">Cargo type <span class="cc-required">*</span></div>
+        <div class="cc-cargo-types">
+          <div class="cc-cargo-chip selected" id="chip-general"      onclick="selectCargo(this)"><div class="cc-cargo-icon">📦</div><div class="cc-cargo-label">General goods</div></div>
+          <div class="cc-cargo-chip"          id="chip-coldchain"    onclick="selectCargo(this)"><div class="cc-cargo-icon">❄️</div><div class="cc-cargo-label">Cold chain</div></div>
+          <div class="cc-cargo-chip"          id="chip-heavy"        onclick="selectCargo(this)"><div class="cc-cargo-icon">🏗️</div><div class="cc-cargo-label">Heavy equipment</div></div>
+          <div class="cc-cargo-chip"          id="chip-hazardous"    onclick="selectCargo(this)"><div class="cc-cargo-icon">🧪</div><div class="cc-cargo-label">Hazardous</div></div>
+          <div class="cc-cargo-chip"          id="chip-electronics"  onclick="selectCargo(this)"><div class="cc-cargo-icon">📺</div><div class="cc-cargo-label">Electronics</div></div>
+          <div class="cc-cargo-chip"          id="chip-perishable"   onclick="selectCargo(this)"><div class="cc-cargo-icon">🌿</div><div class="cc-cargo-label">Perishable</div></div>
+          <div class="cc-cargo-chip"          id="chip-construction" onclick="selectCargo(this)"><div class="cc-cargo-icon">🧱</div><div class="cc-cargo-label">Construction materials</div></div>
+        </div>
+        <span class="cc-error" id="err-cargo"></span>
+      </div>
+
+      <!-- General goods -->
+      <div class="cc-sub-panel open" id="panel-general">
+        <div class="cc-sub-panel-title">Shipment details</div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Estimated weight (kg) <span class="cc-required">*</span></label><input type="number" class="cc-input" id="gen-weight" placeholder="e.g. 200" min="1"><span class="cc-error" id="err-gen-weight"></span></div>
+          <div class="cc-field"><label class="cc-label">Number of units <span class="cc-required">*</span></label><input type="number" class="cc-input" id="gen-units" placeholder="e.g. 10" min="1"><span class="cc-error" id="err-gen-units"></span></div>
+        </div>
+        <p class="cc-hint">Approximate values are fine — our team will verify at pickup.</p>
+      </div>
+
+      <!-- Cold chain -->
+      <div class="cc-sub-panel" id="panel-coldchain">
+        <div class="cc-sub-panel-title">Cold chain details</div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Cargo type <span class="cc-required">*</span></label><select class="cc-select" id="cold-type"><option value="">Select type</option><option>Meat &amp; poultry</option><option>Fish &amp; seafood</option><option>Dairy products</option><option>Fresh produce</option><option>Frozen foods</option><option>Beverages</option><option>Pharmaceuticals / Vaccines</option><option>Medical samples</option></select><span class="cc-error" id="err-cold-type"></span></div>
+          <div class="cc-field"><label class="cc-label">Temperature range <span class="cc-required">*</span></label><select class="cc-select" id="cold-temp"><option value="">Select range</option><option>Chilled (0°C – 4°C)</option><option>Refrigerated (4°C – 8°C)</option><option>Frozen (-18°C)</option><option>Deep frozen (-25°C)</option></select><span class="cc-error" id="err-cold-temp"></span></div>
+        </div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Pallets / cartons <span class="cc-required">*</span></label><input type="number" class="cc-input" id="cold-qty" placeholder="e.g. 10" min="1"><span class="cc-error" id="err-cold-qty"></span></div>
+          <div class="cc-field"><label class="cc-label">Total weight (kg)</label><input type="number" class="cc-input" id="cold-weight" placeholder="e.g. 200" min="1"></div>
+        </div>
+      </div>
+
+      <!-- Heavy equipment -->
+      <div class="cc-sub-panel" id="panel-heavy">
+        <div class="cc-sub-panel-title">Heavy equipment details</div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Description <span class="cc-required">*</span></label><input class="cc-input" id="heavy-desc" placeholder="e.g. Excavator, bulldozer, crane"><span class="cc-error" id="err-heavy-desc"></span></div>
+          <div class="cc-field"><label class="cc-label">Quantity <span class="cc-required">*</span></label><input type="number" class="cc-input" id="heavy-qty" placeholder="e.g. 1" min="1"><span class="cc-error" id="err-heavy-qty"></span></div>
+        </div>
+        <div class="cc-row single"><div class="cc-field"><label class="cc-label">Total weight (tonnes) <span class="cc-required">*</span></label><input type="number" class="cc-input" id="heavy-weight" placeholder="e.g. 12" min="1"><span class="cc-error" id="err-heavy-weight"></span></div></div>
+      </div>
+
+      <!-- Hazardous -->
+      <div class="cc-sub-panel" id="panel-hazardous">
+        <div class="cc-sub-panel-title">Hazardous cargo details</div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Description <span class="cc-required">*</span></label><input class="cc-input" id="haz-desc" placeholder="e.g. Fuel, chemicals, gas cylinders"><span class="cc-error" id="err-haz-desc"></span></div>
+          <div class="cc-field"><label class="cc-label">UN Hazard class <span class="cc-required">*</span></label><select class="cc-select" id="haz-class"><option value="">Select class</option><option>Class 1 – Explosives</option><option>Class 2 – Gases</option><option>Class 3 – Flammable liquids</option><option>Class 4 – Flammable solids</option><option>Class 5 – Oxidising substances</option><option>Class 6 – Toxic substances</option><option>Class 8 – Corrosives</option><option>Class 9 – Miscellaneous</option></select><span class="cc-error" id="err-haz-class"></span></div>
+        </div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Quantity (units) <span class="cc-required">*</span></label><input type="number" class="cc-input" id="haz-qty" placeholder="e.g. 20" min="1"><span class="cc-error" id="err-haz-qty"></span></div>
+          <div class="cc-field"><label class="cc-label">Total weight (kg)</label><input type="number" class="cc-input" id="haz-weight" placeholder="e.g. 500" min="1"></div>
+        </div>
+      </div>
+
+      <!-- Electronics -->
+      <div class="cc-sub-panel" id="panel-electronics">
+        <div class="cc-sub-panel-title">Select electronics type <span class="cc-required">*</span></div>
+        <div class="cc-electronics-list">
+          <div class="cc-elec-row"><label class="cc-elec-chip"><input type="radio" name="elec-type" value="TVs / Displays" onchange="selectElectronics('tvs')"><span class="cc-mat-icon">📺</span><span class="cc-mat-name">TVs / Displays</span></label><div class="cc-elec-fields" id="fields-tvs"><div class="cc-field"><label class="cc-label">Quantity</label><input type="number" class="cc-input" id="elec-tvs-qty" placeholder="e.g. 5" min="1"></div></div></div>
+          <div class="cc-elec-row"><label class="cc-elec-chip"><input type="radio" name="elec-type" value="Computers / Laptops" onchange="selectElectronics('laptops')"><span class="cc-mat-icon">💻</span><span class="cc-mat-name">Computers / Laptops</span></label><div class="cc-elec-fields" id="fields-laptops"><div class="cc-field"><label class="cc-label">Quantity</label><input type="number" class="cc-input" id="elec-laptops-qty" placeholder="e.g. 10" min="1"></div></div></div>
+          <div class="cc-elec-row"><label class="cc-elec-chip"><input type="radio" name="elec-type" value="Phones / Tablets" onchange="selectElectronics('phones')"><span class="cc-mat-icon">📱</span><span class="cc-mat-name">Phones / Tablets</span></label><div class="cc-elec-fields" id="fields-phones"><div class="cc-field"><label class="cc-label">Quantity</label><input type="number" class="cc-input" id="elec-phones-qty" placeholder="e.g. 20" min="1"></div></div></div>
+          <div class="cc-elec-row"><label class="cc-elec-chip"><input type="radio" name="elec-type" value="Appliances" onchange="selectElectronics('appliances')"><span class="cc-mat-icon">🖨️</span><span class="cc-mat-name">Appliances</span></label><div class="cc-elec-fields" id="fields-appliances"><div class="cc-field"><label class="cc-label">Quantity</label><input type="number" class="cc-input" id="elec-appliances-qty" placeholder="e.g. 3" min="1"></div><div class="cc-field"><label class="cc-label">Est. weight (kg)</label><input type="number" class="cc-input" id="elec-appliances-weight" placeholder="e.g. 80" min="1"></div></div></div>
+          <div class="cc-elec-row"><label class="cc-elec-chip"><input type="radio" name="elec-type" value="Generators / Industrial" onchange="selectElectronics('generators')"><span class="cc-mat-icon">⚡</span><span class="cc-mat-name">Generators / Industrial</span></label><div class="cc-elec-fields" id="fields-generators"><div class="cc-field"><label class="cc-label">Quantity</label><input type="number" class="cc-input" id="elec-generators-qty" placeholder="e.g. 2" min="1"></div><div class="cc-field"><label class="cc-label">Est. weight (kg)</label><input type="number" class="cc-input" id="elec-generators-weight" placeholder="e.g. 500" min="1"></div></div></div>
+          <div class="cc-elec-row"><label class="cc-elec-chip"><input type="radio" name="elec-type" value="Audio / Visual equipment" onchange="selectElectronics('audio')"><span class="cc-mat-icon">🎵</span><span class="cc-mat-name">Audio / Visual</span></label><div class="cc-elec-fields" id="fields-audio"><div class="cc-field"><label class="cc-label">Quantity</label><input type="number" class="cc-input" id="elec-audio-qty" placeholder="e.g. 4" min="1"></div></div></div>
+        </div>
+        <span class="cc-error" id="err-electronics"></span>
+      </div>
+
+      <!-- Perishable -->
+      <div class="cc-sub-panel" id="panel-perishable">
+        <div class="cc-sub-panel-title">Perishable details</div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Description <span class="cc-required">*</span></label><input class="cc-input" id="perish-desc" placeholder="e.g. Fresh tomatoes, mangoes"><span class="cc-error" id="err-perish-desc"></span></div>
+          <div class="cc-field"><label class="cc-label">Estimated shelf life <span class="cc-required">*</span></label><select class="cc-select" id="perish-shelf"><option value="">Select</option><option>Less than 24 hours</option><option>1 – 3 days</option><option>3 – 7 days</option><option>More than 7 days</option></select><span class="cc-error" id="err-perish-shelf"></span></div>
+        </div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Quantity <span class="cc-required">*</span></label><input type="number" class="cc-input" id="perish-qty" placeholder="e.g. 50" min="1"><span class="cc-error" id="err-perish-qty"></span></div>
+          <div class="cc-field"><label class="cc-label">Total weight (kg)</label><input type="number" class="cc-input" id="perish-weight" placeholder="e.g. 300" min="1"></div>
+        </div>
+      </div>
+
+      <!-- Construction -->
+      <div class="cc-sub-panel" id="panel-construction">
+        <div class="cc-sub-panel-title">Select material types <span class="cc-required">*</span></div>
+        <div class="cc-material-options">
+          <label class="cc-material-chip"><input type="checkbox" class="cc-mat-check" onchange="selectMaterial(this)" value="Cement"><span class="cc-mat-icon">🏚️</span><span class="cc-mat-name">Cement</span></label>
+          <label class="cc-material-chip"><input type="checkbox" class="cc-mat-check" onchange="selectMaterial(this)" value="Steel"><span class="cc-mat-icon">🔩</span><span class="cc-mat-name">Steel</span></label>
+          <label class="cc-material-chip"><input type="checkbox" class="cc-mat-check" onchange="selectMaterial(this)" value="Ballast"><span class="cc-mat-icon">🪨</span><span class="cc-mat-name">Ballast</span></label>
+          <label class="cc-material-chip"><input type="checkbox" class="cc-mat-check" onchange="selectMaterial(this)" value="Sand"><span class="cc-mat-icon">⛱️</span><span class="cc-mat-name">Sand</span></label>
+          <label class="cc-material-chip"><input type="checkbox" class="cc-mat-check" onchange="selectMaterial(this)" value="Building Stones"><span class="cc-mat-icon">🧱</span><span class="cc-mat-name">Building stones</span></label>
+          <label class="cc-material-chip"><input type="checkbox" class="cc-mat-check" onchange="selectMaterial(this)" value="Timber"><span class="cc-mat-icon">🪵</span><span class="cc-mat-name">Timber</span></label>
+        </div>
+        <span class="cc-error" id="err-construction"></span>
+        <div class="cc-row" style="margin-top:12px;">
+          <div class="cc-field"><label class="cc-label">Quantity <span class="cc-required">*</span></label><input type="number" class="cc-input" id="const-qty" placeholder="e.g. 5" min="1"><span class="cc-error" id="err-const-qty"></span></div>
+          <div class="cc-field"><label class="cc-label">Unit type</label><select class="cc-select" id="const-unit"><option value="tonnes">Tonnes</option><option value="bags">Bags</option><option value="trips">Trips</option><option value="pieces">Pieces</option></select></div>
+        </div>
+      </div>
+
+      <!-- Generic (custom services added in admin beyond the original 7) -->
+      <div class="cc-sub-panel" id="panel-custom">
+        <div class="cc-sub-panel-title">Shipment details</div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Estimated weight (kg) <span class="cc-required">*</span></label><input type="number" class="cc-input" id="custom-weight" placeholder="e.g. 200" min="1"><span class="cc-error" id="err-custom-weight"></span></div>
+          <div class="cc-field"><label class="cc-label">Number of units <span class="cc-required">*</span></label><input type="number" class="cc-input" id="custom-units" placeholder="e.g. 10" min="1"><span class="cc-error" id="err-custom-units"></span></div>
+        </div>
+        <p class="cc-hint">Approximate values are fine — our team will verify at pickup.</p>
+      </div>
+
+      <div class="cc-btn-row">
+        <button class="cc-btn-back" onclick="goTo(1)">← Back</button>
+        <button class="cc-btn-next" onclick="nextStep(2)">Contact details →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Contact -->
+    <div class="step-panel" id="p3">
+      <div class="cc-form-section">
+        <div class="cc-section-title">Booking as</div>
+        <div class="cc-sender-banner">
+          <div class="cc-sender-avatar" id="sender-avatar">?</div>
+          <div class="cc-sender-info">
+            <div class="cc-sender-name" id="sender-display-name">—</div>
+            <div class="cc-sender-email" id="sender-display-email">—</div>
+          </div>
+          <a href="auth.html" class="cc-sender-switch">Switch account</a>
+        </div>
+      </div>
+      <div class="cc-divider"></div>
+      <div class="cc-form-section">
+        <div class="cc-section-title">Recipient information</div>
+        <div id="saved-recipients-wrap" style="display:none;margin-bottom:14px;">
+          <label class="cc-label" style="margin-bottom:6px;display:block;">Use a saved recipient</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <select class="cc-select" id="saved-recipients-select" onchange="fillSavedRecipient(this.value)" style="flex:1;"><option value="">— Select a saved recipient —</option></select>
+            <button type="button" onclick="clearRecipientFields()" style="padding:10px 14px;border-radius:10px;border:1.5px solid #fde3c2;background:#fff8f0;font-family:'DM Sans',sans-serif;font-size:13px;color:#9a6b3a;cursor:pointer;white-space:nowrap;" onmouseover="this.style.borderColor='#fb923c'" onmouseout="this.style.borderColor='#fde3c2'">Clear</button>
+          </div>
+          <div class="cc-divider" style="margin:12px 0;"></div>
+          <div style="font-size:11px;color:#9a6b3a;font-style:italic;">Or fill in new recipient details below</div>
+        </div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Full name <span class="cc-required">*</span></label><input class="cc-input" id="recipient-name" placeholder="Recipient's full name" oninput="this.value=this.value.replace(/[0-9]/g,'')"><span class="cc-error" id="err-recipient-name"></span></div>
+          <div class="cc-field"><label class="cc-label">Company (optional)</label><input class="cc-input" id="recipient-company" placeholder="Company name"></div>
+        </div>
+        <div class="cc-row">
+          <div class="cc-field"><label class="cc-label">Phone number <span class="cc-required">*</span></label><input type="tel" class="cc-input" id="recipient-phone" placeholder="+254 7XX XXX XXX" oninput="this.value=this.value.replace(/[^0-9+\-() ]/g,'')" maxlength="15"><span class="cc-error" id="err-recipient-phone"></span></div>
+          <div class="cc-field"><label class="cc-label">Email (optional)</label><input type="email" class="cc-input" id="recipient-email" placeholder="recipient@email.com"></div>
+        </div>
+        <label class="cc-checkbox-row" id="save-recipient-wrap"><input type="checkbox" class="cc-checkbox" id="save-recipient-check" checked>Save this recipient for future bookings</label>
+      </div>
+      <div class="cc-form-section">
+        <div class="cc-section-title">Insurance &amp; extras</div>
+        <div class="cc-extras">
+          <label class="cc-checkbox-row"><input type="checkbox" class="cc-checkbox" id="insurance-checkbox"> Add cargo insurance (1.2% of trip fare)</label>
+          <label class="cc-checkbox-row"><input type="checkbox" class="cc-checkbox" checked> SMS &amp; email tracking updates</label>
+          <label class="cc-checkbox-row"><input type="checkbox" class="cc-checkbox"> Proof of delivery (signature required)</label>
+        </div>
+      </div>
+      <div class="cc-btn-row">
+        <button class="cc-btn-back" onclick="goTo(2)">← Back</button>
+        <button class="cc-btn-next" onclick="nextStep(3)">Review booking →</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Confirm -->
+    <div class="step-panel" id="p4">
+      <div id="main-confirm">
+        <div class="cc-form-section">
+          <div class="cc-section-title">Booking summary</div>
+          <div class="cc-summary-box">
+            <div class="cc-summary-row"><span>Route</span><span class="val" id="sum-route">—</span></div>
+            <div class="cc-summary-row"><span>Pickup date</span><span class="val" id="sum-date">—</span></div>
+            <div class="cc-summary-row"><span>Cargo type</span><span class="val" id="sum-cargo">—</span></div>
+            <div class="cc-summary-row"><span>Details</span><span class="val" id="sum-details">—</span></div>
+            <div class="cc-summary-row"><span>Vehicle</span><span class="val" id="sum-vehicle">—</span></div>
+            <div class="cc-summary-row"><span>Demand</span><span class="val" id="sum-demand">—</span></div>
+            <div class="cc-summary-row"><span>Sender</span><span class="val" id="sum-sender">—</span></div>
+            <div class="cc-summary-row"><span>Recipient</span><span class="val" id="sum-recipient">—</span></div>
+            <div class="cc-summary-total">
+              <span class="lbl">AI estimated fare</span>
+              <span class="amount" id="sum-total">Calculating…</span>
+            </div>
+          </div>
+          <p class="cc-hint" style="margin-top:8px;">
+            Full amount is charged via M-Pesa at booking. CargoConnect holds the driver's 90% share until delivery is confirmed.
+          </p>
+        </div>
+        <p class="cc-terms">By confirming, you agree to CargoConnect's terms of service and transport conditions.</p>
+        <div class="cc-btn-row">
+          <button class="cc-btn-back" onclick="goTo(3)">← Back</button>
+          <button class="cc-btn-next" id="confirm-btn" onclick="openPaymentModal()">Pay &amp; confirm booking 🚛</button>
+        </div>
+      </div>
+
+      <!-- Success panel -->
+      <div class="cc-success" id="success-panel">
+        <div class="cc-success-icon">✓</div>
+        <h2>Booking confirmed!</h2>
+        <p>Payment received and your shipment has been booked.<br>A driver will be assigned and you'll receive a confirmation email shortly.</p>
+        <div class="cc-ref" id="ref-num">REF: CC-000000</div>
+        <div id="payment-summary-block" style="background:#d1f7e0;border:1px solid #22c55e;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#15803d;display:none;"></div>
+        <div id="driver-assigned-block" style="display:none;"></div>
+        <button class="cc-btn-next cc-btn-reset" onclick="resetForm()" style="margin-top:1rem;">Book another shipment</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       PAYMENT MODAL
+  ════════════════════════════════════════════════ -->
+  <div id="payment-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:300;align-items:center;justify-content:center;padding:1rem;">
+    <div class="pay-modal">
+
+      <!-- Step A: enter phone -->
+      <div class="pay-step active" id="pay-step-phone">
+        <div class="pay-title">Pay with M-Pesa 📱</div>
+        <div class="pay-sub">Enter your Safaricom number to receive the STK push</div>
+
+        <div class="pay-breakdown">
+          <div class="pay-row"><span>Trip fare (AI estimate)</span><span id="pay-total-display" style="font-weight:600;">KES —</span></div>
+          <div class="pay-row" id="pay-tier-row" style="display:none; color:#16a34a;"><span id="pay-tier-label">🎁 Loyalty tier discount</span><span id="pay-tier-amount">-KES 0</span></div>
+          <div class="pay-row" id="pay-bonus-row" style="display:none; color:#16a34a;"><span>🎉 Monthly top-customer bonus</span><span id="pay-bonus-amount">-KES 0</span></div>
+          <div class="pay-row" id="pay-insurance-row" style="display:none; color:#9a6b3a;"><span>🛡️ Cargo insurance (1.2%)</span><span id="pay-insurance-amount">+KES 0</span></div>
+          <div class="pay-row muted"><span>Platform fee (10%, informational)</span><span id="pay-fee-display">KES —</span></div>
+          <div class="pay-divider"></div>
+          <div class="pay-total-row">
+            <span class="pay-total-lbl">Total charged now</span>
+            <span class="pay-total-amt" id="pay-amount-display">KES —</span>
+          </div>
+          <div class="pay-note">Full amount held by CargoConnect. Driver receives their share after confirmed delivery.</div>
+        </div>
+
+        <div class="pay-field">
+          <label class="pay-label">M-Pesa phone number</label>
+          <input type="tel" id="mpesa-phone" class="pay-input" placeholder="0712 345 678 or 0112 345 678"
+                 oninput="this.value=this.value.replace(/[^0-9+\-() ]/g,'')">
+          <span class="pay-err" id="err-mpesa-phone"></span>
+        </div>
+
+        <div class="pay-btn-row">
+          <button class="pay-btn-cancel" onclick="closePaymentModal()">Cancel</button>
+          <button class="pay-btn-primary" id="pay-initiate-btn" onclick="initiatePayment()">Send M-Pesa prompt →</button>
+        </div>
+      </div>
+
+      <!-- Step B: waiting for PIN -->
+      <div class="pay-step" id="pay-step-waiting" style="text-align:center;padding:1rem 0;">
+        <div style="font-size:52px;margin-bottom:1rem;">📱</div>
+        <div class="pay-title">Check your phone</div>
+        <div class="pay-sub">M-Pesa prompt sent to <strong id="pay-phone-display">—</strong></div>
+        <div style="font-size:13px;color:#6b3f1a;margin-bottom:1.5rem;">Enter your PIN to pay <strong id="pay-amount-waiting">—</strong></div>
+        <div class="pay-dots"><div class="pay-dot"></div><div class="pay-dot"></div><div class="pay-dot"></div></div>
+        <div style="font-size:12px;color:#9a6b3a;" id="pay-waiting-status">Waiting for confirmation…</div>
+        <button onclick="cancelPayment()" style="margin-top:1.25rem;padding:7px 18px;border-radius:8px;border:1.5px solid #fde3c2;background:#fff8f0;font-size:12px;color:#9a6b3a;cursor:pointer;">Cancel</button>
+      </div>
+
+      <!-- Step C: success -->
+      <div class="pay-step" id="pay-step-success" style="text-align:center;padding:1rem 0;">
+        <div style="font-size:52px;margin-bottom:1rem;">✅</div>
+        <div class="pay-title">Payment received!</div>
+        <div class="pay-sub" style="margin-bottom:1rem;"><strong id="pay-receipt-display">—</strong> · KES <span id="pay-success-amount">—</span></div>
+        <div class="pay-success-box">Your booking is being saved…</div>
+      </div>
+
+      <!-- Step D: failed -->
+      <div class="pay-step" id="pay-step-failed" style="text-align:center;padding:1rem 0;">
+        <div style="font-size:52px;margin-bottom:1rem;">❌</div>
+        <div class="pay-title" style="margin-bottom:8px;">Payment not completed</div>
+        <div class="pay-fail-box" id="pay-fail-reason">Please try again.</div>
+        <div class="pay-btn-row" style="justify-content:center;">
+          <button class="pay-btn-cancel" onclick="closePaymentModal()">Cancel</button>
+          <button class="pay-btn-primary" onclick="retryPayment()">Try again</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+  // ══════════════════════════════════════════════════
+  //  PAYMENT LOGIC
+  // ══════════════════════════════════════════════════
+  let paymentId    = null;
+  let pollInterval = null;
+  let confirmedPid = null;
+
+  function showPayStep(step) {
+    document.querySelectorAll('.pay-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('pay-step-' + step).classList.add('active');
+  }
+
+  function openPaymentModal() {
+    if (!currentQuote || !currentQuote.price_kes) {
+      alert('Please complete all booking details and wait for the price to calculate first.');
+      return;
+    }
+    const price    = Math.round(currentQuote.price_kes);
+    const fee      = Math.round(price * 0.10);
+    const insured  = document.getElementById('insurance-checkbox')?.checked || false;
+    const insuranceAmt = insured ? Math.round(price * 0.012) : 0;
+
+    document.getElementById('pay-total-display').textContent   = 'KES ' + price.toLocaleString();
+    document.getElementById('pay-fee-display').textContent     = 'KES ' + fee.toLocaleString();
+    document.getElementById('pay-tier-row').style.display      = 'none';
+    document.getElementById('pay-bonus-row').style.display     = 'none';
+    document.getElementById('pay-insurance-row').style.display = 'none';
+    document.getElementById('mpesa-phone').value = '';
+    document.getElementById('err-mpesa-phone').textContent = '';
+    const btn = document.getElementById('pay-initiate-btn');
+    btn.textContent = 'Send M-Pesa prompt →'; btn.disabled = false;
+    showPayStep('phone');
+    document.getElementById('payment-overlay').style.display = 'flex';
+    setTimeout(() => document.getElementById('mpesa-phone').focus(), 100);
+
+    function renderTotal(tierPercent, bonusApplied) {
+      const tierAmt  = Math.round(price * tierPercent / 100);
+      const bonusAmt = bonusApplied ? Math.round(price * 5 / 100) : 0;
+      const total = price - tierAmt - bonusAmt + insuranceAmt;
+
+      if (tierPercent > 0) {
+        document.getElementById('pay-tier-label').textContent  = `🎁 Loyalty tier discount (-${tierPercent}%)`;
+        document.getElementById('pay-tier-amount').textContent = '-KES ' + tierAmt.toLocaleString();
+        document.getElementById('pay-tier-row').style.display  = 'flex';
+      }
+      if (bonusApplied) {
+        document.getElementById('pay-bonus-amount').textContent = '-KES ' + bonusAmt.toLocaleString();
+        document.getElementById('pay-bonus-row').style.display  = 'flex';
+      }
+      if (insured) {
+        document.getElementById('pay-insurance-amount').textContent = '+KES ' + insuranceAmt.toLocaleString();
+        document.getElementById('pay-insurance-row').style.display  = 'flex';
+      }
+      document.getElementById('pay-amount-display').textContent = 'KES ' + total.toLocaleString();
+    }
+
+    // Render the insurance-only total immediately so the modal never shows a blank/stale figure
+    // while the loyalty lookup is in flight.
+    renderTotal(0, false);
+
+    fetch('get_loyalty_status.php')
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) return;
+        renderTotal(res.tier_discount_percent || 0, !!res.monthly_bonus_applied);
+      })
+      .catch(() => {});
+  }
+
+  function closePaymentModal() {
+    stopPolling();
+    document.getElementById('payment-overlay').style.display = 'none';
+    paymentId = null;
+  }
+
+  function initiatePayment() {
+    const phone = document.getElementById('mpesa-phone').value.trim();
+    const errEl = document.getElementById('err-mpesa-phone');
+    if (!phone) { errEl.textContent = 'Please enter your M-Pesa phone number'; return; }
+    const digits = phone.replace(/[^0-9]/g, '');
+    if (digits.length < 10 || digits.length > 12) { errEl.textContent = 'Enter a valid Safaricom number (10–12 digits)'; return; }
+    errEl.textContent = '';
+
+    const btn = document.getElementById('pay-initiate-btn');
+    btn.textContent = 'Sending…'; btn.disabled = true;
+
+    const insured = document.getElementById('insurance-checkbox')?.checked || false;
+    fetch('initiate_payment.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ price_kes: Math.round(currentQuote.price_kes), phone, insured })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (!res.success) {
+        errEl.textContent = res.message || 'Could not initiate payment. Please try again.';
+        btn.textContent = 'Send M-Pesa prompt →'; btn.disabled = false;
+        return;
+      }
+      paymentId = res.payment_id;
+      document.getElementById('pay-phone-display').textContent  = res.phone_display || phone;
+      document.getElementById('pay-amount-waiting').textContent = 'KES ' + Math.round(res.amount_kes).toLocaleString();
+      document.getElementById('pay-waiting-status').textContent = res.simulated
+        ? '⚡ Simulation mode — confirming in 3 seconds…'
+        : 'Waiting for M-Pesa confirmation…';
+      showPayStep('waiting');
+      startPolling(res.payment_id, res.simulated);
+    })
+    .catch(() => { errEl.textContent = 'Server error. Please try again.'; btn.textContent = 'Send M-Pesa prompt →'; btn.disabled = false; });
+  }
+
+  function startPolling(pid, simulated) {
+    let attempts = 0;
+    const maxAttempts = simulated ? 1 : 40;
+    const delay = 3000;
+    pollInterval = setInterval(() => {
+      attempts++;
+      if (attempts > maxAttempts) {
+        stopPolling();
+        showPayStep('failed');
+        document.getElementById('pay-fail-reason').textContent = 'M-Pesa timed out. Please try again.';
+        return;
+      }
+      fetch('check_payment.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_id: pid })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.status === 'completed') {
+          stopPolling(); onPaymentSuccess(res);
+        } else if (res.status === 'failed' || res.status === 'cancelled') {
+          stopPolling();
+          showPayStep('failed');
+          document.getElementById('pay-fail-reason').textContent = res.message || 'Payment not completed.';
+        } else {
+          document.getElementById('pay-waiting-status').textContent = res.message || 'Waiting for confirmation…';
+        }
+      })
+      .catch(() => {});
+    }, delay);
+  }
+
+  function stopPolling() { if (pollInterval) { clearInterval(pollInterval); pollInterval = null; } }
+
+  function onPaymentSuccess(res) {
+    const receipt = res.receipt || 'SIMULATED';
+    document.getElementById('pay-receipt-display').textContent = receipt;
+    document.getElementById('pay-success-amount').textContent  = Math.round(res.amount_kes || currentQuote.price_kes).toLocaleString();
+    showPayStep('success');
+    confirmedPid = res.payment_id || paymentId;
+    setTimeout(() => {
+      document.getElementById('payment-overlay').style.display = 'none';
+      submitBooking(confirmedPid);
+    }, 1500);
+  }
+
+  function retryPayment() {
+    stopPolling(); paymentId = null;
+    const btn = document.getElementById('pay-initiate-btn');
+    btn.textContent = 'Send M-Pesa prompt →'; btn.disabled = false;
+    showPayStep('phone');
+  }
+
+  function cancelPayment() { stopPolling(); closePaymentModal(); }
+
+  // ── Payment-aware submitBooking (replaces app.js version) ─────────────────
+  function submitBooking(pid) {
+    const btn = document.getElementById('confirm-btn');
+    btn.textContent = '🔍 Finding your driver…';
+    btn.disabled = true;
+
+    const payload = {
+      payment_id:        pid,
+      origin:            val('origin'),
+      destination:       val('dest'),
+      distance_km:       routeData ? routeData.distance_km : null,
+      duration:          routeData ? routeData.duration_txt : null,
+      pickup_date:       val('pickup-date'),
+      pickup_time:       val('pickup-time'),
+      instructions:      document.querySelector('.cc-textarea') ? document.querySelector('.cc-textarea').value.trim() : '',
+      cargo_type:        document.getElementById('chip-' + selectedCargo)?.querySelector('.cc-cargo-label')?.textContent || selectedCargo,
+      cargo_details:     getCargoDetails(),
+      priority:          PRIORITY_LABELS[selectedPriority],
+      recipient_id:      selectedRecipientId,
+      recipient_name:    val('recipient-name'),
+      recipient_phone:   val('recipient-phone'),
+      recipient_email:   document.getElementById('recipient-email')  ? document.getElementById('recipient-email').value.trim()  : '',
+      recipient_company: document.getElementById('recipient-company') ? document.getElementById('recipient-company').value.trim() : '',
+      save_recipient:    selectedRecipientId === 0 && (document.getElementById('save-recipient-check')?.checked ?? true),
+      vehicle_type:      document.getElementById('vehicle-type')?.value || '',
+      load_weight_kg:    parseFloat(document.getElementById('load-weight')?.value) || 0,
+    };
+
+    fetch('booking.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        document.getElementById('main-confirm').style.display  = 'none';
+        document.getElementById('success-panel').style.display = 'block';
+        document.getElementById('ref-num').textContent = 'REF: ' + res.ref_number;
+
+        // Payment summary
+        const payBlock = document.getElementById('payment-summary-block');
+        if (payBlock && res.price_kes) {
+          payBlock.style.display = 'block';
+          payBlock.innerHTML = `✅ <strong>M-Pesa payment confirmed</strong> · KES ${Math.round(res.price_kes).toLocaleString()} paid`;
+        }
+
+        // Driver block
+        const driverBlock = document.getElementById('driver-assigned-block');
+        if (res.driver && driverBlock) {
+          driverBlock.style.display = 'block';
+          driverBlock.innerHTML = `
+            <div style="background:#fff3e8;border:1.5px solid #fde3c2;border-radius:12px;padding:1rem;margin-top:1rem;text-align:left;">
+              <div style="font-family:Syne,sans-serif;font-size:12px;font-weight:700;color:#f97316;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">🚛 Your driver has been assigned</div>
+              <div style="font-size:15px;font-weight:700;color:#1a0f00;">${res.driver.full_name}</div>
+              <div style="font-size:13px;color:#6b3f1a;margin-top:4px;">📞 ${res.driver.phone}</div>
+              <div style="font-size:13px;color:#6b3f1a;margin-top:2px;">🚛 ${res.driver.vehicle_type} · <strong>${res.driver.vehicle_plate}</strong></div>
+              <div style="font-size:11px;color:#9a6b3a;margin-top:8px;">Your driver will confirm the trip shortly.</div>
+            </div>`;
+        } else if (driverBlock) {
+          driverBlock.style.display = 'block';
+          driverBlock.innerHTML = '<div style="font-size:13px;color:#9a6b3a;margin-top:8px;">⏳ No driver available right now. Our team will assign one shortly.</div>';
+        }
+      } else if (res.redirect) {
+        window.location.href = res.redirect;
+      } else {
+        alert('Booking failed: ' + res.message);
+        btn.textContent = 'Pay & confirm booking 🚛';
+        btn.disabled = false;
+      }
+    })
+    .catch(() => {
+      alert('Server error. Please try again.');
+      btn.textContent = 'Pay & confirm booking 🚛';
+      btn.disabled = false;
+    });
+  }
+  </script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CC – My Profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="customer.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="cc-header">
+    <div class="cc-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+        <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="cc-brand">Cargo<span>Connect</span></div>
+    <nav class="header-nav">
+      <a href="index.html"       class="nav-link">New booking</a>
+      <a href="bookings.html"    class="nav-link">My shipments</a>
+      <a href="addressbook.html" class="nav-link">Address book</a>
+      <a href="profile.html"     class="nav-link active">Profile</a>
+    </nav>
+    <div class="cc-avatar-wrap" id="avatar-wrap">
+      <div class="cc-avatar" id="nav-avatar" onclick="toggleDropdown()">?</div>
+      <div class="cc-dropdown" id="avatar-dropdown">
+        <div class="dd-name"  id="dd-name">—</div>
+        <div class="dd-email" id="dd-email">—</div>
+        <div class="dd-divider"></div>
+        <a href="index.html"       class="dd-item">📦 New booking</a>
+        <a href="bookings.html"    class="dd-item">🚛 My shipments</a>
+        <a href="addressbook.html" class="dd-item">📋 Address book</a>
+        <div class="dd-divider"></div>
+        <a href="logout.php" class="dd-item dd-logout">🚪 Log out</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- Page heading -->
+    <div class="page-heading">
+      <div class="page-avatar" id="page-avatar">?</div>
+      <div>
+        <div class="page-title" id="page-title">My profile</div>
+        <div class="page-sub"  id="page-sub">Manage your account details</div>
+      </div>
+    </div>
+
+    <!-- Alert -->
+    <div class="alert" id="global-alert"></div>
+
+    <!-- Stats strip -->
+    <div class="stats-strip" id="stats-strip">
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div><div class="stat-label">Total bookings</div><div class="stat-value" id="stat-total">—</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div><div class="stat-label">Delivered</div><div class="stat-value" id="stat-delivered">—</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🛣️</div>
+        <div><div class="stat-label">In transit</div><div class="stat-value" id="stat-transit">—</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏳</div>
+        <div><div class="stat-label">Pending</div><div class="stat-value" id="stat-pending">—</div></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+
+      <!-- Personal details -->
+      <div class="card">
+        <div class="card-title">Personal details</div>
+        <div class="card-sub">Update your name, phone and company</div>
+
+        <div class="field">
+          <label class="label">Full name <span class="req">*</span></label>
+          <input type="text" class="input" id="full-name" placeholder="Your full name">
+          <span class="err" id="err-full-name"></span>
+        </div>
+
+        <div class="field">
+          <label class="label">Email address</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="email" class="input readonly" id="email" placeholder="—" readonly style="flex:1;">
+            <button class="btn btn-ghost" style="padding:10px 14px;font-size:12px;white-space:nowrap;" onclick="openEmailModal()">Change</button>
+          </div>
+        </div>
+
+        <!-- Change email inline panel (hidden by default) -->
+        <div id="email-change-panel" style="display:none;background:#fff8f0;border:1.5px solid #fde3c2;border-radius:12px;padding:1rem;margin-top:-8px;margin-bottom:14px;">
+          <div style="font-family:Syne,sans-serif;font-size:12px;font-weight:700;color:#f97316;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;">Change email address</div>
+          <div class="field">
+            <label class="label">New email address</label>
+            <input type="email" class="input" id="new-email" placeholder="newemail@example.com">
+            <span class="err" id="err-new-email"></span>
+          </div>
+          <div class="field">
+            <label class="label">Confirm with your password</label>
+            <div class="pwd-wrap">
+              <input type="password" class="input" id="email-pwd" placeholder="Your current password">
+              <span class="pwd-toggle" onclick="togglePwd('email-pwd', this)">Show</span>
+            </div>
+            <span class="err" id="err-email-pwd"></span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="closeEmailModal()" style="flex:1;">Cancel</button>
+            <button class="btn btn-orange" id="save-email-btn" onclick="saveEmail()" style="flex:2;">Update email</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label">Phone number <span class="req">*</span></label>
+          <input type="tel" class="input" id="phone" placeholder="+254 7XX XXX XXX">
+          <span class="err" id="err-phone"></span>
+        </div>
+
+        <div class="field">
+          <label class="label">Company (optional)</label>
+          <input type="text" class="input" id="company" placeholder="Your company name">
+        </div>
+
+        <button class="btn btn-orange" id="save-profile-btn" onclick="saveProfile()">
+          Save changes
+        </button>
+      </div>
+
+      <!-- Change password -->
+      <div class="card">
+        <div class="card-title">Change password</div>
+        <div class="card-sub">Keep your account secure</div>
+
+        <div class="field">
+          <label class="label">Current password</label>
+          <div class="pwd-wrap">
+            <input type="password" class="input" id="current-pwd" placeholder="Your current password">
+            <span class="pwd-toggle" onclick="togglePwd('current-pwd', this)">Show</span>
+          </div>
+          <span class="err" id="err-current-pwd"></span>
+        </div>
+
+        <div class="field">
+          <label class="label">New password</label>
+          <div class="pwd-wrap">
+            <input type="password" class="input" id="new-pwd" placeholder="New password" oninput="checkStrength(this.value)">
+            <span class="pwd-toggle" onclick="togglePwd('new-pwd', this)">Show</span>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+          <span class="strength-label" id="strength-label"></span>
+          <span class="err" id="err-new-pwd"></span>
+        </div>
+
+        <div class="field">
+          <label class="label">Confirm new password</label>
+          <div class="pwd-wrap">
+            <input type="password" class="input" id="confirm-pwd" placeholder="Repeat new password">
+            <span class="pwd-toggle" onclick="togglePwd('confirm-pwd', this)">Show</span>
+          </div>
+          <span class="err" id="err-confirm-pwd"></span>
+        </div>
+
+        <button class="btn btn-orange" id="save-pwd-btn" onclick="savePassword()">
+          Update password
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Account info -->
+    <div class="card" style="margin-top:1rem;">
+      <div class="card-title">Account information</div>
+      <div class="info-grid">
+        <div class="info-row">
+          <span class="info-label">Member since</span>
+          <span class="info-value" id="member-since">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Account email</span>
+          <span class="info-value" id="account-email">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Account ID</span>
+          <span class="info-value" id="account-id">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="customer.js"></script>
+  <script>
+    // ── Profile-specific logic ─────────────────
+    function saveProfile() {
+      const full_name = document.getElementById('full-name').value.trim();
+      const phone     = document.getElementById('phone').value.trim();
+      const company   = document.getElementById('company').value.trim();
+      let valid = true;
+
+      if (!full_name) {
+        setErr('err-full-name', 'Please enter your name'); valid = false;
+      } else if (!validateName(full_name)) {
+        setErr('err-full-name', 'Name must contain letters only — no numbers'); valid = false;
+      } else setErr('err-full-name', '');
+
+      if (!phone) {
+        setErr('err-phone', 'Please enter your phone number'); valid = false;
+      } else if (!validatePhone(phone)) {
+        setErr('err-phone', 'Phone must be 10–13 digits'); valid = false;
+      } else setErr('err-phone', '');
+
+      if (!valid) return;
+
+      const btn = document.getElementById('save-profile-btn');
+      btn.textContent = 'Saving…'; btn.disabled = true;
+
+      fetch('update_profile.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name, phone, company })
+      })
+      .then(r => r.json())
+      .then(res => {
+        showAlert(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          // Update avatar initials
+          const initials = full_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+          document.getElementById('nav-avatar').textContent   = initials;
+          document.getElementById('page-avatar').textContent  = initials;
+          document.getElementById('dd-name').textContent      = full_name;
+          document.getElementById('page-title').textContent   = full_name;
+        }
+      })
+      .catch(() => showAlert('Server error. Please try again.', 'error'))
+      .finally(() => { btn.textContent = 'Save changes'; btn.disabled = false; });
+    }
+
+    function savePassword() {
+      const current_password = document.getElementById('current-pwd').value;
+      const new_password     = document.getElementById('new-pwd').value;
+      const confirm_password = document.getElementById('confirm-pwd').value;
+      let valid = true;
+
+      if (!current_password) { setErr('err-current-pwd', 'Please enter your current password'); valid = false; }
+      else setErr('err-current-pwd', '');
+
+      if (!new_password || new_password.length < 6) {
+        setErr('err-new-pwd', 'Password must be at least 6 characters'); valid = false;
+      } else setErr('err-new-pwd', '');
+
+      if (new_password !== confirm_password) {
+        setErr('err-confirm-pwd', 'Passwords do not match'); valid = false;
+      } else setErr('err-confirm-pwd', '');
+
+      if (!valid) return;
+
+      const btn = document.getElementById('save-pwd-btn');
+      btn.textContent = 'Updating…'; btn.disabled = true;
+
+      fetch('update_password.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password, new_password, confirm_password })
+      })
+      .then(r => r.json())
+      .then(res => {
+        showAlert(res.message, res.success ? 'success' : 'error');
+        if (res.success) {
+          document.getElementById('current-pwd').value = '';
+          document.getElementById('new-pwd').value     = '';
+          document.getElementById('confirm-pwd').value = '';
+          document.getElementById('strength-fill').style.width = '0%';
+          document.getElementById('strength-label').textContent = '';
+        }
+      })
+      .catch(() => showAlert('Server error. Please try again.', 'error'))
+      .finally(() => { btn.textContent = 'Update password'; btn.disabled = false; });
+    }
+
+    // ── Change email ──────────────────────────
+    function openEmailModal() {
+      document.getElementById('email-change-panel').style.display = 'block';
+      document.getElementById('new-email').focus();
+    }
+
+    function closeEmailModal() {
+      document.getElementById('email-change-panel').style.display = 'none';
+      document.getElementById('new-email').value  = '';
+      document.getElementById('email-pwd').value  = '';
+      document.getElementById('err-new-email').textContent = '';
+      document.getElementById('err-email-pwd').textContent = '';
+    }
+
+    function saveEmail() {
+      const new_email        = document.getElementById('new-email').value.trim();
+      const current_password = document.getElementById('email-pwd').value;
+      let valid = true;
+
+      if (!new_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(new_email)) {
+        setErr('err-new-email', 'Please enter a valid email address'); valid = false;
+      } else setErr('err-new-email', '');
+
+      if (!current_password) {
+        setErr('err-email-pwd', 'Please enter your current password'); valid = false;
+      } else setErr('err-email-pwd', '');
+
+      if (!valid) return;
+
+      const btn = document.getElementById('save-email-btn');
+      btn.textContent = 'Updating…'; btn.disabled = true;
+
+      fetch('update_email.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_email, current_password })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) {
+          document.getElementById('email').value = res.new_email;
+          document.getElementById('dd-email').textContent = res.new_email;
+          document.getElementById('account-email').textContent = res.new_email;
+          showAlert(res.message, 'success');
+          closeEmailModal();
+        } else {
+          if (res.message.includes('password')) setErr('err-email-pwd', res.message);
+          else setErr('err-new-email', res.message);
+        }
+      })
+      .catch(() => showAlert('Server error. Please try again.', 'error'))
+      .finally(() => { btn.textContent = 'Update email'; btn.disabled = false; });
+    }
+
+    // ── Load profile data ──────────────────────
+    function loadProfile() {
+      fetch('get_profile.php')
+        .then(r => r.json())
+        .then(res => {
+          if (!res.success) { window.location.href = 'auth.html'; return; }
+          const u = res.user;
+          const s = res.stats;
+
+          document.getElementById('full-name').value   = u.full_name || '';
+          document.getElementById('email').value       = u.email     || '';
+          document.getElementById('phone').value       = u.phone     || '';
+          document.getElementById('company').value     = u.company   || '';
+
+          document.getElementById('member-since').textContent = new Date(u.created_at).toDateString();
+          document.getElementById('account-email').textContent = u.email;
+          document.getElementById('account-id').textContent    = 'CC-USER-' + String(u.id).padStart(4, '0');
+
+          document.getElementById('stat-total').textContent    = s.total     || 0;
+          document.getElementById('stat-delivered').textContent= s.delivered || 0;
+          document.getElementById('stat-transit').textContent  = s.in_transit|| 0;
+          document.getElementById('stat-pending').textContent  = s.pending   || 0;
+
+          document.getElementById('page-sub').textContent = u.email;
+        });
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>

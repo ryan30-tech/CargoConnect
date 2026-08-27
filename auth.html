@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CC – Login / Sign Up</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── Auth-specific styles ── */
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .auth-card {
+      background: rgba(255,255,255,0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 20px;
+      border: 1.5px solid rgba(253,227,194,0.8);
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 25px 70px -20px rgba(60,30,0,0.35);
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .auth-logo {
+      width: 52px; height: 52px;
+      background: linear-gradient(135deg, #f97316, #ea6c0a);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1rem;
+      box-shadow: 0 6px 20px rgba(249,115,22,0.4);
+    }
+
+    .auth-brand {
+      font-family: 'Syne', sans-serif;
+      font-size: 24px; font-weight: 800;
+      color: #1a0f00;
+      letter-spacing: -0.5px;
+    }
+
+    .auth-brand span { color: #f97316; }
+
+    .auth-tagline {
+      font-size: 13px;
+      color: #9a6b3a;
+      margin-top: 4px;
+    }
+
+    /* Tab switcher */
+    .auth-tabs {
+      display: flex;
+      background: #fff8f0;
+      border: 1.5px solid #fde3c2;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 1.75rem;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      text-align: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 700;
+      color: #9a6b3a;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .auth-tab.active {
+      background: #f97316;
+      color: #fff;
+    }
+
+    /* Form panels */
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+
+    /* Divider with text */
+    .auth-divider {
+      display: flex; align-items: center; gap: 10px;
+      margin: 1.25rem 0;
+      font-size: 12px; color: #9a6b3a;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: '';
+      flex: 1; height: 1px;
+      background: #fde3c2;
+    }
+
+    /* Welcome banner shown after login */
+    .auth-welcome {
+      display: none;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .auth-welcome-icon {
+      font-size: 36px;
+      margin-bottom: 0.75rem;
+    }
+
+    .auth-welcome h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px; font-weight: 800;
+      color: #1a0f00;
+      margin-bottom: 6px;
+    }
+
+    .auth-welcome p {
+      font-size: 13px;
+      color: #9a6b3a;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 1.25rem;
+      font-size: 12px;
+      color: #9a6b3a;
+    }
+
+    .auth-footer a {
+      color: #f97316;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .auth-footer a:hover { text-decoration: underline; }
+
+    .cc-input-icon {
+      position: relative;
+    }
+
+    .cc-input-icon .cc-input {
+      padding-left: 38px;
+    }
+
+    .cc-input-icon .icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .password-wrapper {
+      position: relative;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 13px;
+      color: #9a6b3a;
+      user-select: none;
+    }
+
+    .password-toggle:hover { color: #f97316; }
+
+    .cc-btn-full {
+      width: 100%;
+      padding: 13px 24px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #f97316, #ea6c0a);
+      box-shadow: 0 4px 16px rgba(249,115,22,0.3);
+      font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.18s;
+      margin-top: 0.5rem;
+    }
+
+    .cc-btn-full:hover  { background: linear-gradient(135deg, #fb923c, #f97316); box-shadow: 0 6px 22px rgba(249,115,22,0.42); transform: translateY(-1px); }
+    .cc-btn-full:active { transform: scale(0.98); }
+    .cc-btn-full:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .forgot-link {
+      text-align: right;
+      margin-top: -8px;
+      margin-bottom: 4px;
+    }
+
+    .forgot-link a {
+      font-size: 12px;
+      color: #f97316;
+      text-decoration: none;
+    }
+
+    .forgot-link a:hover { text-decoration: underline; }
+
+    .strength-bar {
+      height: 4px;
+      border-radius: 4px;
+      background: #fde3c2;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      transition: width 0.3s, background 0.3s;
+    }
+
+    .strength-label {
+      font-size: 11px;
+      color: #9a6b3a;
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="auth-logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+          <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+          <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+          <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="auth-brand">Cargo<span>Connect</span></div>
+      <div class="auth-tagline">Smart goods transport — anytime, anywhere</div>
+    </div>
+
+    <!-- Tab switcher -->
+    <div class="auth-tabs" id="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">Log in</div>
+      <div class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create account</div>
+    </div>
+
+    <!-- LOGIN panel -->
+    <div class="auth-panel active" id="panel-login">
+      <div class="cc-field" style="margin-bottom:14px;">
+        <label class="cc-label">Email address</label>
+        <div class="cc-input-icon">
+          <span class="icon">📧</span>
+          <input type="email" class="cc-input" id="login-email" placeholder="you@email.com">
+        </div>
+        <span class="cc-error" id="err-login-email"></span>
+      </div>
+
+      <div class="cc-field" style="margin-bottom:6px;">
+        <label class="cc-label">Password</label>
+        <div class="cc-input-icon password-wrapper">
+          <span class="icon">🔒</span>
+          <input type="password" class="cc-input" id="login-password" placeholder="Your password">
+          <span class="password-toggle" onclick="togglePassword('login-password', this)">Show</span>
+        </div>
+        <span class="cc-error" id="err-login-password"></span>
+      </div>
+
+      <div class="forgot-link"><a href="#" onclick="openForgotModal(); return false;">Forgot password?</a></div>
+
+      <button class="cc-btn-full" id="login-btn" onclick="handleLogin()">Log in →</button>
+
+      <div class="auth-divider">or</div>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="#" onclick="switchTab('signup'); return false;">Create one</a>
+      </div>
+    </div>
+
+    <!-- SIGN UP panel -->
+    <div class="auth-panel" id="panel-signup">
+      <div class="cc-row" style="margin-bottom:14px;">
+        <div class="cc-field">
+          <label class="cc-label">Full name <span class="cc-required">*</span></label>
+          <div class="cc-input-icon">
+            <span class="icon">👤</span>
+            <input type="text" class="cc-input" id="signup-name" placeholder="Your full name" oninput="this.value=this.value.replace(/[0-9]/g,'')" autocomplete="name">
+          </div>
+          <span class="cc-error" id="err-signup-name"></span>
+        </div>
+        <div class="cc-field">
+          <label class="cc-label">Phone number <span class="cc-required">*</span></label>
+          <div class="cc-input-icon">
+            <span class="icon">📞</span>
+            <input type="tel" class="cc-input" id="signup-phone" placeholder="+254 7XX XXX XXX" oninput="this.value=this.value.replace(/[^0-9+\-() ]/g,'')" maxlength="15">
+          </div>
+          <span class="cc-error" id="err-signup-phone"></span>
+        </div>
+      </div>
+
+      <div class="cc-field" style="margin-bottom:14px;">
+        <label class="cc-label">Company name (optional)</label>
+        <div class="cc-input-icon">
+          <span class="icon">🏢</span>
+          <input type="text" class="cc-input" id="signup-company" placeholder="Your company name">
+        </div>
+      </div>
+
+      <div class="cc-field" style="margin-bottom:14px;">
+        <label class="cc-label">Email address <span class="cc-required">*</span></label>
+        <div class="cc-input-icon">
+          <span class="icon">📧</span>
+          <input type="email" class="cc-input" id="signup-email" placeholder="you@email.com">
+        </div>
+        <span class="cc-error" id="err-signup-email"></span>
+      </div>
+
+      <div class="cc-field" style="margin-bottom:4px;">
+        <label class="cc-label">Password <span class="cc-required">*</span></label>
+        <div class="cc-input-icon password-wrapper">
+          <span class="icon">🔒</span>
+          <input type="password" class="cc-input" id="signup-password" placeholder="Create a password" oninput="checkStrength(this.value)">
+          <span class="password-toggle" onclick="togglePassword('signup-password', this)">Show</span>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <span class="strength-label" id="strength-label"></span>
+        <span class="cc-error" id="err-signup-password"></span>
+      </div>
+
+      <div class="cc-field" style="margin-bottom:16px; margin-top:14px;">
+        <label class="cc-label">Confirm password <span class="cc-required">*</span></label>
+        <div class="cc-input-icon password-wrapper">
+          <span class="icon">🔒</span>
+          <input type="password" class="cc-input" id="signup-confirm" placeholder="Repeat your password">
+          <span class="password-toggle" onclick="togglePassword('signup-confirm', this)">Show</span>
+        </div>
+        <span class="cc-error" id="err-signup-confirm"></span>
+      </div>
+
+      <button class="cc-btn-full" id="signup-btn" onclick="handleSignup()">Create account →</button>
+
+      <div class="auth-divider">or</div>
+
+      <div class="auth-footer">
+        Already have an account? <a href="#" onclick="switchTab('login'); return false;">Log in</a>
+      </div>
+    </div>
+
+    <!-- OTP verification panel (shown after signup, or when logging into an unverified account) -->
+    <div class="auth-panel" id="panel-otp">
+      <div style="text-align:center;margin-bottom:1.25rem;">
+        <div style="font-size:36px;margin-bottom:8px;">📧</div>
+        <h3 style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:#1a0f00;margin:0 0 4px;">Verify your email</h3>
+        <p style="font-size:13px;color:#9a6b3a;margin:0;">Enter the 6-digit code sent to <strong id="otp-email-label"></strong></p>
+      </div>
+
+      <div class="cc-field" style="margin-bottom:14px;">
+        <label class="cc-label">Verification code</label>
+        <div class="cc-input-icon">
+          <span class="icon">🔑</span>
+          <input type="text" class="cc-input" id="otp-code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" style="letter-spacing:6px;text-align:center;font-weight:700;">
+        </div>
+        <span class="cc-error" id="err-otp-code"></span>
+      </div>
+
+      <button class="cc-btn-full" id="otp-verify-btn" onclick="handleVerifyOtp()">Verify →</button>
+
+      <div class="auth-footer" style="margin-top:14px;">
+        Didn't get a code? <a href="#" id="otp-resend-link" onclick="handleResendOtp(); return false;">Resend code</a>
+      </div>
+      <div class="auth-footer" style="margin-top:6px;">
+        <a href="#" onclick="otpBackToLogin(); return false;">← Back to log in</a>
+      </div>
+    </div>
+
+    <!-- Welcome state (shown after login/signup) -->
+    <div class="auth-welcome" id="auth-welcome">
+      <div class="auth-welcome-icon">🎉</div>
+      <h2>Welcome, <span id="welcome-name">there</span>!</h2>
+      <p>You're all set. Let's book your first shipment.</p>
+      <button class="cc-btn-full" onclick="goToBooking()">Start booking →</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── Tab switching ──────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+    clearAllErrors();
+  }
+
+  // ── Toggle password visibility ─────────────
+  function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = 'Hide';
+    } else {
+      input.type = 'password';
+      btn.textContent = 'Show';
+    }
+  }
+
+  // ── Password strength ──────────────────────
+  function checkStrength(val) {
+    const fill  = document.getElementById('strength-fill');
+    const label = document.getElementById('strength-label');
+    let score = 0;
+    if (val.length >= 8)            score++;
+    if (/[A-Z]/.test(val))          score++;
+    if (/[0-9]/.test(val))          score++;
+    if (/[^A-Za-z0-9]/.test(val))   score++;
+
+    const levels = [
+      { w: '0%',   bg: '#fde3c2', text: '' },
+      { w: '33%',  bg: '#ef4444', text: 'Weak' },
+      { w: '66%',  bg: '#f59e0b', text: 'Medium' },
+      { w: '100%', bg: '#22c55e', text: 'Strong' },
+    ];
+    const lvl = score <= 1 ? 1 : score === 2 ? 1 : score === 3 ? 2 : 3;
+    if (!val) { fill.style.width = '0%'; label.textContent = ''; return; }
+    fill.style.width      = levels[lvl].w;
+    fill.style.background = levels[lvl].bg;
+    label.textContent     = levels[lvl].text;
+  }
+
+  // ── Validation helpers ─────────────────────
+  function setErr(id, msg) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = msg;
+  }
+
+  function clearAllErrors() {
+    document.querySelectorAll('.cc-error').forEach(e => e.textContent = '');
+    document.querySelectorAll('.cc-input').forEach(e => e.classList.remove('error'));
+  }
+
+  function markError(inputId, errId, msg) {
+    setErr(errId, msg);
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.classList.add('error');
+      el.addEventListener('input', () => {
+        setErr(errId, '');
+        el.classList.remove('error');
+      }, { once: true });
+    }
+  }
+
+  // ── Login handler ──────────────────────────
+  function handleLogin() {
+    let valid = true;
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      markError('login-email', 'err-login-email', 'Please enter a valid email address');
+      valid = false;
+    } else { setErr('err-login-email', ''); }
+
+    if (!password) {
+      markError('login-password', 'err-login-password', 'Please enter your password');
+      valid = false;
+    } else { setErr('err-login-password', ''); }
+
+    if (!valid) return;
+
+    const btn = document.getElementById('login-btn');
+    btn.textContent = 'Logging in…';
+    btn.disabled = true;
+
+    fetch('login.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        showWelcome(res.user.full_name.split(' ')[0]);
+      } else if (res.unverified) {
+        showOtpStep(res.email, 0);
+      } else {
+        markError('login-email', 'err-login-email', res.message);
+      }
+    })
+    .catch(() => setErr('err-login-email', 'Server error. Please try again.'))
+    .finally(() => { btn.textContent = 'Log in →'; btn.disabled = false; });
+  }
+
+  // ── Signup handler ─────────────────────────
+  function handleSignup() {
+    let valid = true;
+    const name     = document.getElementById('signup-name').value.trim();
+    const phone    = document.getElementById('signup-phone').value.trim();
+    const email    = document.getElementById('signup-email').value.trim();
+    const password = document.getElementById('signup-password').value;
+    const confirm  = document.getElementById('signup-confirm').value;
+
+    if (!name) {
+      markError('signup-name', 'err-signup-name', 'Please enter your full name');
+      valid = false;
+    } else if (/[0-9]/.test(name)) {
+      markError('signup-name', 'err-signup-name', 'Name cannot contain numbers');
+      valid = false;
+    } else if (name.length < 2) {
+      markError('signup-name', 'err-signup-name', 'Name is too short');
+      valid = false;
+    } else { setErr('err-signup-name', ''); }
+
+    const phoneDigits = phone.replace(/[\s\-\(\)\+]/g, '');
+    if (!phone || !/^[\+]?[\d\s\-\(\)]+$/.test(phone) || phoneDigits.length < 10 || phoneDigits.length > 13) {
+      markError('signup-phone', 'err-signup-phone', 'Phone must be 10–13 digits');
+      valid = false;
+    } else { setErr('err-signup-phone', ''); }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      markError('signup-email', 'err-signup-email', 'Please enter a valid email address');
+      valid = false;
+    } else { setErr('err-signup-email', ''); }
+
+    if (!password || password.length < 6) {
+      markError('signup-password', 'err-signup-password', 'Password must be at least 6 characters');
+      valid = false;
+    } else { setErr('err-signup-password', ''); }
+
+    if (password !== confirm) {
+      markError('signup-confirm', 'err-signup-confirm', 'Passwords do not match');
+      valid = false;
+    } else { setErr('err-signup-confirm', ''); }
+
+    if (!valid) return;
+
+    const btn = document.getElementById('signup-btn');
+    btn.textContent = 'Creating account…';
+    btn.disabled = true;
+
+    const company = document.getElementById('signup-company').value.trim();
+
+    fetch('register.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: name, email, phone, company, password })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success && res.next_step === 'verify_otp') {
+        showOtpStep(res.email, 60);
+      } else if (res.success) {
+        showWelcome(res.user.full_name.split(' ')[0]);
+      } else {
+        setErr('err-signup-email', res.message);
+      }
+    })
+    .catch(() => setErr('err-signup-email', 'Server error. Please try again.'))
+    .finally(() => { btn.textContent = 'Create account →'; btn.disabled = false; });
+  }
+
+  // ── Show welcome state ─────────────────────
+  function showWelcome(name) {
+    document.getElementById('auth-tabs').style.display   = 'none';
+    document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('welcome-name').textContent  = name.charAt(0).toUpperCase() + name.slice(1);
+    document.getElementById('auth-welcome').style.display = 'block';
+  }
+
+  // ── Navigate to booking ────────────────────
+  function goToBooking() {
+    window.location.href = 'index.html';
+  }
+
+  // ── OTP verification step (registration + unverified login) ──
+  let otpEmail = '';
+  let otpResendTimer = null;
+
+  function showOtpStep(email, cooldownSeconds = 60) {
+    otpEmail = email;
+    document.getElementById('auth-tabs').style.display = 'none';
+    document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-otp').classList.add('active');
+    document.getElementById('otp-email-label').textContent = email;
+    document.getElementById('otp-code').value = '';
+    setErr('err-otp-code', '');
+    startOtpCooldown(cooldownSeconds);
+  }
+
+  function startOtpCooldown(seconds) {
+    const link = document.getElementById('otp-resend-link');
+    let remaining = seconds;
+    clearInterval(otpResendTimer);
+    const tick = () => {
+      if (remaining <= 0) {
+        link.textContent = 'Resend code';
+        link.style.pointerEvents = 'auto';
+        link.style.opacity = '1';
+        clearInterval(otpResendTimer);
+      } else {
+        link.textContent = `Resend code (${remaining}s)`;
+        link.style.pointerEvents = 'none';
+        link.style.opacity = '0.5';
+        remaining--;
+      }
+    };
+    tick();
+    otpResendTimer = setInterval(tick, 1000);
+  }
+
+  function handleVerifyOtp() {
+    const code = document.getElementById('otp-code').value.trim();
+    if (!/^[0-9]{6}$/.test(code)) {
+      setErr('err-otp-code', 'Enter the 6-digit code');
+      return;
+    }
+    const btn = document.getElementById('otp-verify-btn');
+    btn.textContent = 'Verifying…'; btn.disabled = true;
+    fetch('verify_registration_otp.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: otpEmail, otp: code })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        clearInterval(otpResendTimer);
+        showWelcome(res.user.full_name.split(' ')[0]);
+      } else {
+        setErr('err-otp-code', res.message);
+      }
+    })
+    .catch(() => setErr('err-otp-code', 'Server error. Please try again.'))
+    .finally(() => { btn.textContent = 'Verify →'; btn.disabled = false; });
+  }
+
+  function handleResendOtp() {
+    fetch('resend_registration_otp.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: otpEmail })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        startOtpCooldown(60);
+      } else {
+        setErr('err-otp-code', res.message || 'Please wait before requesting another code.');
+        if (res.cooldown_seconds) startOtpCooldown(res.cooldown_seconds);
+      }
+    })
+    .catch(() => setErr('err-otp-code', 'Server error. Please try again.'));
+  }
+
+  function otpBackToLogin() {
+    clearInterval(otpResendTimer);
+    document.getElementById('auth-tabs').style.display = 'flex';
+    switchTab('login');
+  }
+
+  // ── Check if already logged in via PHP session ──
+  // ── Forgot password modal ────────────────────
+  let forgotStep = 1;
+  let forgotEmail = '';
+  let forgotResetToken = '';
+  let forgotResendTimer = null;
+
+  function openForgotModal() {
+    forgotStep = 1; forgotEmail = ''; forgotResetToken = '';
+    document.getElementById('forgot-overlay').style.display = 'flex';
+    renderForgotStep();
+  }
+
+  function closeForgotModal() {
+    clearInterval(forgotResendTimer);
+    document.getElementById('forgot-overlay').style.display = 'none';
+  }
+
+  function renderForgotStep() {
+    const body = document.getElementById('forgot-body');
+    const title = document.getElementById('forgot-title');
+    const sub   = document.getElementById('forgot-sub');
+
+    if (forgotStep === 1) {
+      title.textContent = 'Forgot password?';
+      sub.textContent   = 'Enter your registered email address';
+      body.innerHTML = `
+        <div class="cc-field" style="margin-bottom:14px;">
+          <label class="cc-label">Email address</label>
+          <div class="input-wrap"><span class="icon">📧</span>
+            <input type="email" class="cc-input" id="fp-email" placeholder="you@email.com" value="${forgotEmail}">
+          </div>
+          <span class="cc-error" id="fp-err"></span>
+        </div>
+        <button class="cc-btn-full" onclick="forgotNext()">Continue →</button>`;
+    } else if (forgotStep === 2) {
+      title.textContent = 'Check your email';
+      sub.textContent   = `Enter the 6-digit code sent to ${forgotEmail}`;
+      body.innerHTML = `
+        <div class="cc-field" style="margin-bottom:14px;">
+          <label class="cc-label">Verification code</label>
+          <div class="input-wrap"><span class="icon">🔑</span>
+            <input type="text" class="cc-input" id="fp-otp" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" style="letter-spacing:6px;text-align:center;font-weight:700;">
+          </div>
+          <span class="cc-error" id="fp-err"></span>
+        </div>
+        <button class="cc-btn-full" onclick="forgotNext()">Verify →</button>
+        <div class="auth-footer" style="margin-top:12px;">
+          Didn't get a code? <a href="#" id="fp-resend-link" onclick="forgotResendOtp(); return false;">Resend code</a>
+        </div>`;
+      startForgotCooldown(60);
+    } else if (forgotStep === 3) {
+      title.textContent = 'Set new password';
+      sub.textContent   = 'Choose a strong new password';
+      body.innerHTML = `
+        <div class="cc-field" style="margin-bottom:14px;">
+          <label class="cc-label">New password</label>
+          <div class="input-wrap password-wrap">
+            <span class="icon">🔒</span>
+            <input type="password" class="cc-input" id="fp-new-pwd" placeholder="New password" oninput="checkStrength(this.value)">
+            <span class="pwd-toggle" onclick="togglePassword('fp-new-pwd', this)">Show</span>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+          <span class="strength-label" id="strength-label"></span>
+        </div>
+        <div class="cc-field" style="margin-bottom:14px;">
+          <label class="cc-label">Confirm new password</label>
+          <div class="input-wrap password-wrap">
+            <span class="icon">🔒</span>
+            <input type="password" class="cc-input" id="fp-confirm-pwd" placeholder="Repeat new password">
+            <span class="pwd-toggle" onclick="togglePassword('fp-confirm-pwd', this)">Show</span>
+          </div>
+          <span class="cc-error" id="fp-err"></span>
+        </div>
+        <button class="cc-btn-full" onclick="forgotNext()">Reset password →</button>`;
+    } else if (forgotStep === 4) {
+      title.textContent = '✅ Password reset!';
+      sub.textContent   = 'Your password has been updated successfully';
+      body.innerHTML = `
+        <div style="text-align:center;padding:1rem 0;">
+          <div style="font-size:48px;margin-bottom:1rem;">🎉</div>
+          <p style="font-size:13px;color:#9a6b3a;margin-bottom:1.5rem;">You can now log in with your new password.</p>
+          <button class="cc-btn-full" onclick="closeForgotModal(); switchTab('login');">Go to login →</button>
+        </div>`;
+    }
+  }
+
+  function forgotNext() {
+    if (forgotStep === 1) {
+      const email = document.getElementById('fp-email').value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        document.getElementById('fp-err').textContent = 'Please enter a valid email'; return;
+      }
+      const btn = document.querySelector('#forgot-body .cc-btn-full');
+      btn.textContent = 'Checking…'; btn.disabled = true;
+      fetch('forgot_password.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: 'check_email', email })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) {
+          document.getElementById('fp-err').textContent = res.message; btn.textContent = 'Continue →'; btn.disabled = false;
+          return;
+        }
+        forgotEmail = email;
+        return fetch('forgot_password.php', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ step: 'request_otp', email: forgotEmail })
+        })
+        .then(r => r.json())
+        .then(otpRes => {
+          if (otpRes.success) { forgotStep = 2; renderForgotStep(); }
+          else { document.getElementById('fp-err').textContent = otpRes.message; btn.textContent = 'Continue →'; btn.disabled = false; }
+        });
+      })
+      .catch(() => { document.getElementById('fp-err').textContent = 'Server error'; btn.textContent = 'Continue →'; btn.disabled = false; });
+
+    } else if (forgotStep === 2) {
+      const otp = document.getElementById('fp-otp').value.trim();
+      if (!/^[0-9]{6}$/.test(otp)) { document.getElementById('fp-err').textContent = 'Enter the 6-digit code'; return; }
+      const btn = document.querySelector('#forgot-body .cc-btn-full');
+      btn.textContent = 'Verifying…'; btn.disabled = true;
+      fetch('forgot_password.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: 'verify_otp', email: forgotEmail, otp })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) { forgotResetToken = res.reset_token; clearInterval(forgotResendTimer); forgotStep = 3; renderForgotStep(); }
+        else { document.getElementById('fp-err').textContent = res.message; btn.textContent = 'Verify →'; btn.disabled = false; }
+      })
+      .catch(() => { document.getElementById('fp-err').textContent = 'Server error'; btn.textContent = 'Verify →'; btn.disabled = false; });
+
+    } else if (forgotStep === 3) {
+      const newPwd = document.getElementById('fp-new-pwd').value;
+      const confirm = document.getElementById('fp-confirm-pwd').value;
+      if (!newPwd || newPwd.length < 6) { document.getElementById('fp-err').textContent = 'Password must be at least 6 characters'; return; }
+      if (newPwd !== confirm) { document.getElementById('fp-err').textContent = 'Passwords do not match'; return; }
+      const btn = document.querySelector('#forgot-body .cc-btn-full');
+      btn.textContent = 'Resetting…'; btn.disabled = true;
+      fetch('forgot_password.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: 'reset_password', email: forgotEmail, reset_token: forgotResetToken, new_password: newPwd, confirm_password: confirm })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) { forgotStep = 4; renderForgotStep(); }
+        else { document.getElementById('fp-err').textContent = res.message; btn.textContent = 'Reset password →'; btn.disabled = false; }
+      })
+      .catch(() => { document.getElementById('fp-err').textContent = 'Server error'; btn.textContent = 'Reset password →'; btn.disabled = false; });
+    }
+  }
+
+  function startForgotCooldown(seconds) {
+    const link = document.getElementById('fp-resend-link');
+    if (!link) return;
+    let remaining = seconds;
+    clearInterval(forgotResendTimer);
+    const tick = () => {
+      if (remaining <= 0) {
+        link.textContent = 'Resend code';
+        link.style.pointerEvents = 'auto';
+        link.style.opacity = '1';
+        clearInterval(forgotResendTimer);
+      } else {
+        link.textContent = `Resend code (${remaining}s)`;
+        link.style.pointerEvents = 'none';
+        link.style.opacity = '0.5';
+        remaining--;
+      }
+    };
+    tick();
+    forgotResendTimer = setInterval(tick, 1000);
+  }
+
+  function forgotResendOtp() {
+    fetch('forgot_password.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step: 'request_otp', email: forgotEmail })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) { startForgotCooldown(60); }
+      else {
+        document.getElementById('fp-err').textContent = res.message || 'Please wait before requesting another code.';
+        if (res.cooldown_seconds) startForgotCooldown(res.cooldown_seconds);
+      }
+    })
+    .catch(() => { document.getElementById('fp-err').textContent = 'Server error'; });
+  }
+
+  // ── Enter key support ───────────────────────
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('panel-otp').classList.contains('active')) { handleVerifyOtp(); return; }
+    const activeTabEl = document.querySelector('.auth-tab.active');
+    if (!activeTabEl) return;
+    const activeTab = activeTabEl.id;
+    if (activeTab === 'tab-login')  handleLogin();
+    if (activeTab === 'tab-signup') handleSignup();
+  });
+
+  (function init() {
+    fetch('check_session.php')
+      .then(r => r.json())
+      .then(res => {
+        if (res.logged_in) window.location.href = 'index.html';
+      });
+  })();
+</script>
+
+  <!-- Forgot password modal -->
+  <div id="forgot-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#1e293b;border:1px solid #334155;border-radius:20px;padding:2rem;width:100%;max-width:400px;animation:dropIn 0.2s ease;position:relative;">
+      <button onclick="closeForgotModal()" style="position:absolute;top:14px;right:14px;background:none;border:none;color:#64748b;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+      <div id="forgot-title" style="font-family:Syne,sans-serif;font-size:18px;font-weight:800;color:#fff;margin-bottom:4px;"></div>
+      <div id="forgot-sub"   style="font-size:12px;color:#64748b;margin-bottom:1.5rem;"></div>
+      <div id="forgot-body"></div>
+    </div>
+  </div>
+
+</body>
+</html>

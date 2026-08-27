@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CC – Address Book</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="customer.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="cc-header">
+    <div class="cc-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+        <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="cc-brand">Cargo<span>Connect</span></div>
+    <nav class="header-nav">
+      <a href="index.html"       class="nav-link">New booking</a>
+      <a href="bookings.html"    class="nav-link">My shipments</a>
+      <a href="addressbook.html" class="nav-link active">Address book</a>
+      <a href="profile.html"     class="nav-link">Profile</a>
+    </nav>
+    <div class="cc-avatar-wrap" id="avatar-wrap">
+      <div class="cc-avatar" id="nav-avatar" onclick="toggleDropdown()">?</div>
+      <div class="cc-dropdown" id="avatar-dropdown">
+        <div class="dd-name"  id="dd-name">—</div>
+        <div class="dd-email" id="dd-email">—</div>
+        <div class="dd-divider"></div>
+        <a href="index.html"       class="dd-item">📦 New booking</a>
+        <a href="bookings.html"    class="dd-item">🚛 My shipments</a>
+        <a href="addressbook.html" class="dd-item">📋 Address book</a>
+        <div class="dd-divider"></div>
+        <a href="logout.php" class="dd-item dd-logout">🚪 Log out</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="top-bar">
+      <div>
+        <div class="page-title-plain">Address book</div>
+        <div class="page-sub-plain">Your saved delivery recipients</div>
+      </div>
+      <button class="btn btn-orange" onclick="openAddModal()">+ Add recipient</button>
+    </div>
+
+    <!-- Alert -->
+    <div class="alert" id="global-alert"></div>
+
+    <!-- Recipients list -->
+    <div id="recipients-list">
+      <div class="loading">Loading your address book…</div>
+    </div>
+
+  </div>
+
+  <!-- Add/Edit recipient modal -->
+  <div class="modal-overlay" id="modal-recipient">
+    <div class="modal">
+      <div class="modal-title" id="modal-recipient-title">Add recipient</div>
+      <div class="modal-sub">This recipient will be available in your booking form</div>
+      <input type="hidden" id="modal-recipient-id" value="0">
+
+      <div class="field">
+        <label class="label">Full name <span class="req">*</span></label>
+        <input type="text" class="input" id="modal-name" placeholder="Recipient's full name">
+        <span class="err" id="err-modal-name"></span>
+      </div>
+      <div class="field">
+        <label class="label">Phone number <span class="req">*</span></label>
+        <input type="tel" class="input" id="modal-phone" placeholder="+254 7XX XXX XXX">
+        <span class="err" id="err-modal-phone"></span>
+      </div>
+      <div class="field">
+        <label class="label">Email (optional)</label>
+        <input type="email" class="input" id="modal-email" placeholder="recipient@email.com">
+      </div>
+      <div class="field">
+        <label class="label">Company (optional)</label>
+        <input type="text" class="input" id="modal-company" placeholder="Company name">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-orange" id="modal-save-btn" onclick="saveRecipient()">Save recipient</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="customer.js"></script>
+  <script>
+    let allRecipients = [];
+
+    // ── Load recipients ────────────────────────
+    function loadRecipients() {
+      fetch('get_recipients.php')
+        .then(r => r.json())
+        .then(res => {
+          if (!res.success) { window.location.href = 'auth.html'; return; }
+          allRecipients = res.recipients;
+          renderRecipients(allRecipients);
+        })
+        .catch(() => {
+          document.getElementById('recipients-list').innerHTML =
+            '<div class="loading">Could not load address book.</div>';
+        });
+    }
+
+    // ── Render ─────────────────────────────────
+    function renderRecipients(recipients) {
+      const list = document.getElementById('recipients-list');
+      if (recipients.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <div class="empty-title">No saved recipients yet</div>
+            <div class="empty-sub">Recipients you save during booking will appear here.<br>You can also add them manually.</div>
+            <button class="btn btn-orange" onclick="openAddModal()">+ Add your first recipient</button>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = `
+        <div class="recipients-grid">
+          ${recipients.map(r => `
+            <div class="recipient-card" id="rcard-${r.id}">
+              <div class="recipient-avatar">${r.full_name.charAt(0).toUpperCase()}</div>
+              <div class="recipient-info">
+                <div class="recipient-name">${r.full_name}</div>
+                <div class="recipient-detail">📞 ${r.phone}</div>
+                ${r.email   ? `<div class="recipient-detail">✉️ ${r.email}</div>`   : ''}
+                ${r.company ? `<div class="recipient-detail">🏢 ${r.company}</div>` : ''}
+              </div>
+              <div class="recipient-actions">
+                <button class="btn-icon btn-icon-red" onclick="confirmDelete(${r.id}, '${r.full_name.replace(/'/g, "\\'")}')">🗑</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    // ── Add modal ──────────────────────────────
+    function openAddModal() {
+      document.getElementById('modal-recipient-title').textContent = 'Add recipient';
+      document.getElementById('modal-recipient-id').value = '0';
+      document.getElementById('modal-name').value    = '';
+      document.getElementById('modal-phone').value   = '';
+      document.getElementById('modal-email').value   = '';
+      document.getElementById('modal-company').value = '';
+      clearModalErrors();
+      document.getElementById('modal-recipient').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-recipient').classList.remove('open');
+    }
+
+    function clearModalErrors() {
+      setErr('err-modal-name', '');
+      setErr('err-modal-phone', '');
+    }
+
+    // ── Save recipient (add new) ───────────────
+    function saveRecipient() {
+      const name    = document.getElementById('modal-name').value.trim();
+      const phone   = document.getElementById('modal-phone').value.trim();
+      const email   = document.getElementById('modal-email').value.trim();
+      const company = document.getElementById('modal-company').value.trim();
+      let valid = true;
+
+      if (!name) {
+        setErr('err-modal-name', 'Please enter recipient name'); valid = false;
+      } else if (!validateName(name)) {
+        setErr('err-modal-name', 'Name must contain letters only — no numbers'); valid = false;
+      } else setErr('err-modal-name', '');
+
+      if (!phone) {
+        setErr('err-modal-phone', 'Please enter a phone number'); valid = false;
+      } else if (!validatePhone(phone)) {
+        setErr('err-modal-phone', 'Phone must be 10–13 digits'); valid = false;
+      } else setErr('err-modal-phone', '');
+
+      if (!valid) return;
+
+      const btn = document.getElementById('modal-save-btn');
+      btn.textContent = 'Saving…'; btn.disabled = true;
+
+      fetch('add_recipient.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name: name, phone, email, company })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) {
+          closeModal();
+          showAlert('Recipient added to your address book!', 'success');
+          loadRecipients();
+        } else {
+          showAlert(res.message, 'error');
+        }
+      })
+      .catch(() => showAlert('Server error. Please try again.', 'error'))
+      .finally(() => { btn.textContent = 'Save recipient'; btn.disabled = false; });
+    }
+
+    // ── Delete ─────────────────────────────────
+    function confirmDelete(id, name) {
+      if (!confirm(`Remove "${name}" from your address book?`)) return;
+
+      fetch('delete_recipient.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipient_id: id })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) {
+          showAlert(res.message, 'success');
+          // Remove card from DOM instantly
+          const card = document.getElementById('rcard-' + id);
+          if (card) card.remove();
+          // Update local array
+          allRecipients = allRecipients.filter(r => r.id != id);
+          if (allRecipients.length === 0) renderRecipients([]);
+        } else {
+          showAlert(res.message, 'error');
+        }
+      })
+      .catch(() => showAlert('Server error. Please try again.', 'error'));
+    }
+
+    loadRecipients();
+  </script>
+</body>
+</html>

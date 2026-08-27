@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CC – My Bookings</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body { font-family: 'DM Sans', sans-serif; background: #fff8f0; min-height: 100vh; color: #1a0f00; position: relative; }
+
+    /* Full-bleed background photo, fixed behind all content. Lighter, warmer wash than
+       before so the photo's golden-hour light actually reads instead of washing to flat cream. */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: url('bg-customer.jpg') center 35%/cover no-repeat;
+      filter: saturate(1.35) contrast(1.06) brightness(1.03);
+      z-index: -2;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 800px 420px at 50% 0%, rgba(249,115,22,0.16), transparent 65%),
+        linear-gradient(180deg, rgba(255,248,240,0.38) 0%, rgba(255,248,240,0.72) 45%, rgba(255,248,240,0.92) 100%);
+      z-index: -1;
+    }
+
+    /* ── Header ── */
+    .cc-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 1rem 1.5rem;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1.5px solid #fde3c2;
+      position: sticky; top: 0; z-index: 50;
+      max-width: 100%;
+    }
+
+    .cc-logo { width: 40px; height: 40px; background: linear-gradient(135deg, #f97316, #ea6c0a); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 16px rgba(249,115,22,0.4); }
+    .cc-brand { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #1a0f00; flex: 1; }
+    .cc-brand span { color: #f97316; }
+
+    .header-nav { display: flex; align-items: center; gap: 10px; }
+    .nav-link { font-size: 13px; font-weight: 500; color: #9a6b3a; text-decoration: none; padding: 6px 12px; border-radius: 8px; transition: all 0.18s; }
+    .nav-link:hover { background: #fff3e8; color: #f97316; }
+    .nav-link.active { background: #fff3e8; color: #f97316; font-weight: 700; }
+
+    /* Avatar dropdown */
+    .cc-avatar-wrap { position: relative; flex-shrink: 0; }
+    .cc-avatar { width: 38px; height: 38px; border-radius: 50%; background: #f97316; color: #fff; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid #fde3c2; transition: all 0.18s; user-select: none; }
+    .cc-avatar:hover { background: #ea6c0a; transform: scale(1.05); }
+    .cc-dropdown { display: none; position: absolute; top: calc(100% + 10px); right: 0; background: #fff; border: 1.5px solid #fde3c2; border-radius: 14px; min-width: 200px; box-shadow: 0 8px 24px rgba(249,115,22,0.12); z-index: 100; overflow: hidden; animation: dropIn 0.18s ease; }
+    .cc-dropdown.open { display: block; }
+    @keyframes dropIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform: translateY(0); } }
+    .dd-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #1a0f00; padding: 14px 16px 2px; }
+    .dd-email { font-size: 12px; color: #9a6b3a; padding: 0 16px 12px; }
+    .dd-divider { height: 1px; background: #fde3c2; }
+    .dd-item { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; font-weight: 500; color: #6b3f1a; text-decoration: none; transition: background 0.15s; }
+    .dd-item:hover { background: #fff8f0; }
+    .dd-logout { color: #ef4444; }
+    .dd-logout:hover { background: #fff5f5; }
+
+    /* ── Main ── */
+    .main { max-width: 800px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+    .page-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #1a0f00; margin-bottom: 4px; }
+    .page-sub   { font-size: 13px; color: #9a6b3a; margin-bottom: 1.5rem; }
+
+    /* ── Filter tabs ── */
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .filter-tab { padding: 7px 16px; border-radius: 20px; border: 1.5px solid #fde3c2; background: #fff; font-size: 12px; font-weight: 600; color: #9a6b3a; cursor: pointer; transition: all 0.18s; }
+    .filter-tab:hover { border-color: #fb923c; color: #f97316; }
+    .filter-tab.active { background: #f97316; border-color: #f97316; color: #fff; }
+
+    /* ── Booking card ── */
+    .booking-card {
+      background: #fff; border: 1.5px solid #fde3c2;
+      border-radius: 16px; padding: 1.25rem;
+      margin-bottom: 12px; transition: border-color 0.18s;
+    }
+    .booking-card:hover { border-color: #fb923c; }
+
+    .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .card-ref { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; color: #f97316; }
+    .card-date { font-size: 11px; color: #9a6b3a; }
+
+    /* Status badge */
+    .status-badge { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+    .status-pending    { background: #fff3cd; color: #856404; border: 1px solid #ffc107; }
+    .status-confirmed  { background: #d1f7e0; color: #15803d; border: 1px solid #22c55e; }
+    .status-in_transit { background: #dbeafe; color: #1d4ed8; border: 1px solid #60a5fa; }
+    .status-delivered  { background: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+    .status-cancelled  { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+
+    /* Route */
+    .card-route { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: #1a0f00; margin-bottom: 10px; }
+    .route-arrow { color: #f97316; font-size: 18px; }
+
+    /* Details grid */
+    .card-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 480px) { .card-details { grid-template-columns: 1fr; } }
+    .detail-item { font-size: 12px; color: #9a6b3a; }
+    .detail-item strong { color: #6b3f1a; display: block; margin-bottom: 2px; }
+
+    /* Tracking timeline */
+    .tracking-timeline { display: flex; align-items: center; gap: 0; margin-bottom: 14px; }
+    .track-step { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .track-dot { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+    .track-dot.done    { background: #f97316; color: #fff; }
+    .track-dot.current { background: #fff; border: 2px solid #f97316; color: #f97316; }
+    .track-dot.pending { background: #fde3c2; color: #9a6b3a; }
+    .track-label { font-size: 10px; color: #9a6b3a; text-align: center; font-weight: 500; }
+    .track-label.done    { color: #f97316; font-weight: 700; }
+    .track-label.current { color: #c2410c; font-weight: 700; }
+    .track-line { flex: 1; height: 2px; background: #fde3c2; margin-bottom: 14px; }
+    .track-line.done { background: #f97316; }
+
+    /* Driver card */
+    .driver-card { background: #fff8f0; border: 1.5px solid #fde3c2; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+    .driver-avatar { width: 40px; height: 40px; border-radius: 50%; background: #f97316; color: #fff; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .driver-info { flex: 1; }
+    .driver-name { font-size: 14px; font-weight: 700; color: #1a0f00; }
+    .driver-details { font-size: 12px; color: #9a6b3a; margin-top: 2px; }
+    .driver-vehicle { font-size: 12px; color: #6b3f1a; margin-top: 2px; }
+    .no-driver { font-size: 13px; color: #9a6b3a; background: #fff8f0; border: 1.5px dashed #fde3c2; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+
+    /* Delivered timestamp */
+    .delivered-time { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #065f46; background: #d1fae5; border: 1px solid #34d399; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+    .cc-btn-receipt { padding: 6px 14px; font-size: 11.5px; font-weight: 700; border-radius: 8px; text-decoration: none; white-space: nowrap; background: #fff; border-color: #34d399; color: #065f46; }
+    .cc-btn-receipt:hover { border-color: #16a34a; background: #ecfdf5; }
+
+    /* Rating section */
+    .rating-section { background: #fff3e8; border: 1.5px solid #fde3c2; border-radius: 12px; padding: 14px; margin-top: 4px; }
+    .rating-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: #c2410c; margin-bottom: 10px; }
+
+    .star-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .star-btn { font-size: 24px; background: none; border: none; cursor: pointer; transition: transform 0.15s; filter: grayscale(1); opacity: 0.4; }
+    .star-btn.selected, .star-btn:hover { filter: none; opacity: 1; transform: scale(1.2); }
+
+    .rating-comment { width: 100%; font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 1.5px solid #fde3c2; background: #fff; color: #1a0f00; outline: none; resize: none; min-height: 60px; margin-bottom: 10px; }
+    .rating-comment:focus { border-color: #f97316; }
+
+    .already-rated { font-size: 13px; color: #9a6b3a; display: flex; align-items: center; gap: 6px; }
+
+    /* Buttons */
+    .cc-btn { padding: 10px 20px; border-radius: 10px; border: none; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.18s; }
+    .cc-btn-orange { background: linear-gradient(135deg, #f97316, #ea6c0a); color: #fff; box-shadow: 0 4px 16px rgba(249,115,22,0.3); }
+    .cc-btn-orange:hover { background: linear-gradient(135deg, #fb923c, #f97316); box-shadow: 0 6px 22px rgba(249,115,22,0.42); }
+    .cc-btn-orange:disabled { opacity: 0.6; cursor: not-allowed; }
+    .cc-btn-outline { background: #fff8f0; border: 1.5px solid #fde3c2; color: #6b3f1a; }
+    .cc-btn-outline:hover { border-color: #fb923c; }
+    .cc-btn-new { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 12px; border: none; background: linear-gradient(135deg, #f97316, #ea6c0a); box-shadow: 0 4px 16px rgba(249,115,22,0.3); font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; text-decoration: none; transition: all 0.18s; }
+    .cc-btn-new:hover { background: linear-gradient(135deg, #fb923c, #f97316); box-shadow: 0 6px 22px rgba(249,115,22,0.42); transform: translateY(-1px); }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 4rem 1rem; }
+    .empty-icon { font-size: 48px; margin-bottom: 1rem; }
+    .empty-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: #1a0f00; margin-bottom: 8px; }
+    .empty-sub { font-size: 14px; color: #9a6b3a; margin-bottom: 1.5rem; }
+
+    /* Loading */
+    .loading { text-align: center; padding: 3rem; color: #9a6b3a; font-size: 14px; }
+
+    /* New booking button */
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="cc-header">
+    <div class="cc-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M2 7h13l5 5v5H2V7z" fill="#fff" opacity="0.9"/>
+        <path d="M2 7l3-4h10l5 4" stroke="#fff" stroke-width="1.5" fill="none"/>
+        <circle cx="7" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+        <circle cx="16" cy="17" r="2" fill="#f97316" stroke="#fff" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="cc-brand">Cargo<span>Connect</span></div>
+
+    <div class="header-nav">
+      <a href="index.html" class="nav-link">New booking</a>
+      <a href="bookings.html" class="nav-link active">My shipments</a>
+      <a href="addressbook.html" class="nav-link">Address book</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+    </div>
+
+    <div class="cc-avatar-wrap" id="avatar-wrap">
+      <div class="cc-avatar" id="nav-avatar" onclick="toggleDropdown()">?</div>
+      <div class="cc-dropdown" id="avatar-dropdown">
+        <div class="dd-name"  id="dd-name">—</div>
+        <div class="dd-email" id="dd-email">—</div>
+        <div class="dd-divider"></div>
+        <a href="index.html" class="dd-item">📦 New booking</a>
+        <div class="dd-divider"></div>
+        <a href="logout.php" class="dd-item dd-logout">🚪 Log out</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="top-bar">
+      <div>
+        <div class="page-title">My shipments</div>
+        <div class="page-sub">Track and manage all your bookings</div>
+      </div>
+      <a href="index.html" class="cc-btn-new">+ New booking</a>
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="filter-tabs">
+      <div class="filter-tab active" onclick="filterBy('all', this)">All</div>
+      <div class="filter-tab" onclick="filterBy('pending', this)">Pending</div>
+      <div class="filter-tab" onclick="filterBy('confirmed', this)">Confirmed</div>
+      <div class="filter-tab" onclick="filterBy('in_transit', this)">In transit</div>
+      <div class="filter-tab" onclick="filterBy('delivered', this)">Delivered</div>
+      <div class="filter-tab" onclick="filterBy('cancelled', this)">Cancelled</div>
+    </div>
+
+    <!-- Bookings list -->
+    <div id="bookings-list">
+      <div class="loading">Loading your shipments…</div>
+    </div>
+  </div>
+
+  <!-- Rating modal overlay -->
+  <div id="rating-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:20px;padding:2rem;width:100%;max-width:400px;margin:1rem;animation:dropIn 0.2s ease;">
+      <div style="font-family:Syne,sans-serif;font-size:18px;font-weight:800;color:#1a0f00;margin-bottom:4px;">Rate your driver</div>
+      <div style="font-size:13px;color:#9a6b3a;margin-bottom:1.25rem;" id="rating-driver-name">—</div>
+      <input type="hidden" id="rating-booking-id">
+      <div class="star-row" id="modal-star-row">
+        <button class="star-btn" onclick="selectStar(1)">⭐</button>
+        <button class="star-btn" onclick="selectStar(2)">⭐</button>
+        <button class="star-btn" onclick="selectStar(3)">⭐</button>
+        <button class="star-btn" onclick="selectStar(4)">⭐</button>
+        <button class="star-btn" onclick="selectStar(5)">⭐</button>
+      </div>
+      <textarea class="rating-comment" id="modal-comment" placeholder="Leave a comment (optional)…"></textarea>
+      <div style="display:flex;gap:10px;">
+        <button class="cc-btn cc-btn-outline" style="flex:1" onclick="closeRatingModal()">Cancel</button>
+        <button class="cc-btn cc-btn-orange" style="flex:2" id="submit-rating-btn" onclick="submitRating()">Submit rating</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let allBookings  = [];
+  let currentFilter = 'all';
+  let selectedStar  = 0;
+
+  // ── Status helpers ────────────────────────
+  const STATUS_LABELS = {
+    pending:    'Pending',
+    confirmed:  'Confirmed',
+    in_transit: 'In transit',
+    delivered:  'Delivered',
+    cancelled:  'Cancelled'
+  };
+
+  function statusBadge(status) {
+    return `<span class="status-badge status-${status}">${STATUS_LABELS[status] || status}</span>`;
+  }
+
+  // ── Tracking timeline ─────────────────────
+  function trackingTimeline(status) {
+    const steps = [
+      { key: 'pending',    label: 'Booked',     icon: '📋' },
+      { key: 'confirmed',  label: 'Driver\nassigned', icon: '🚛' },
+      { key: 'in_transit', label: 'In transit', icon: '🛣️' },
+      { key: 'delivered',  label: 'Delivered',  icon: '✅' },
+    ];
+
+    const order = ['pending','confirmed','in_transit','delivered'];
+    const currentIdx = order.indexOf(status);
+
+    let html = '<div class="tracking-timeline">';
+    steps.forEach((step, i) => {
+      const isDone    = i < currentIdx;
+      const isCurrent = i === currentIdx;
+      const cls = isDone ? 'done' : isCurrent ? 'current' : 'pending';
+
+      html += `<div class="track-step">
+        <div class="track-dot ${cls}">${step.icon}</div>
+        <div class="track-label ${cls}" style="white-space:pre-line">${step.label}</div>
+      </div>`;
+
+      if (i < steps.length - 1) {
+        html += `<div class="track-line ${isDone ? 'done' : ''}"></div>`;
+      }
+    });
+    html += '</div>';
+    return html;
+  }
+
+  // ── Render bookings ───────────────────────
+  function renderBookings(bookings) {
+    const list = document.getElementById('bookings-list');
+
+    if (bookings.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📦</div>
+          <div class="empty-title">No shipments found</div>
+          <div class="empty-sub">
+            ${currentFilter === 'all'
+              ? "You haven't made any bookings yet."
+              : `No ${STATUS_LABELS[currentFilter] || currentFilter} bookings.`}
+          </div>
+          <a href="index.html" class="cc-btn-new">+ Make your first booking</a>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = bookings.map(b => {
+      const driverInitials = b.driver_name
+        ? b.driver_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2)
+        : '?';
+
+      const driverSection = b.driver_id ? `
+        <div class="driver-card">
+          <div class="driver-avatar">${driverInitials}</div>
+          <div class="driver-info">
+            <div class="driver-name">🚛 ${b.driver_name}</div>
+            <div class="driver-details">📞 ${b.driver_phone}</div>
+            <div class="driver-vehicle">${b.vehicle_type} · <strong>${b.vehicle_plate}</strong></div>
+          </div>
+        </div>` :
+        b.status !== 'cancelled' ? `<div class="no-driver">⏳ Driver being assigned — you'll see their details here shortly</div>` : '';
+
+      const deliveredSection = b.delivered_at ? `
+        <div class="delivered-time">
+          <span>✅ Delivered on <strong>${new Date(b.delivered_at).toLocaleString()}</strong></span>
+          <a class="cc-btn-outline cc-btn-receipt" href="download_receipt.php?booking_id=${b.id}" target="_blank" rel="noopener">🧾 Download receipt</a>
+        </div>` : '';
+
+      const ratingSection = b.status === 'delivered' && b.driver_id ? (
+        b.already_rated == 1 ? `
+          <div class="rating-section">
+            <div class="already-rated">⭐ You've already rated this trip — thank you!</div>
+          </div>` : `
+          <div class="rating-section">
+            <div class="rating-title">⭐ How was your experience? Rate your driver</div>
+            <div class="star-row">
+              ${[1,2,3,4,5].map(s => `<button class="star-btn" data-star="${s}" data-booking="${b.id}" onclick="openRatingModal(${b.id}, '${b.driver_name}', ${s})">⭐</button>`).join('')}
+            </div>
+            <button class="cc-btn cc-btn-orange" onclick="openRatingModal(${b.id}, '${b.driver_name}', 0)" style="margin-top:4px;font-size:12px;padding:8px 16px;">
+              Rate this trip
+            </button>
+          </div>`) : '';
+
+      return `
+        <div class="booking-card" id="card-${b.id}">
+          <div class="card-top">
+            <div>
+              <div class="card-ref">${b.ref_number}</div>
+              <div class="card-date">📅 Booked: ${new Date(b.created_at).toLocaleString()}</div>
+              ${b.delivered_at ? `<div class="card-date" style="color:#065f46;margin-top:2px;">✅ Delivered: ${new Date(b.delivered_at).toLocaleString()}</div>` : ''}
+            </div>
+            ${statusBadge(b.status)}
+          </div>
+
+          <div class="card-route">
+            <span>${b.origin}</span>
+            <span class="route-arrow">→</span>
+            <span>${b.destination}</span>
+          </div>
+
+          ${b.status !== 'cancelled' ? trackingTimeline(b.status) : ''}
+
+          <div class="card-details">
+            <div class="detail-item"><strong>Cargo</strong>${b.cargo_type}</div>
+            <div class="detail-item"><strong>Priority</strong>${b.priority}</div>
+            ${b.price_kes ? `<div class="detail-item"><strong>Est. price</strong>KES ${Math.round(b.price_kes).toLocaleString()}</div>` : ''}
+            <div class="detail-item"><strong>Pickup date</strong>${b.pickup_date}</div>
+            <div class="detail-item"><strong>Recipient</strong>${b.recipient_name} · ${b.recipient_phone}</div>
+          </div>
+
+          ${driverSection}
+          ${deliveredSection}
+          ${ratingSection}
+        </div>`;
+    }).join('');
+  }
+
+  // ── Filter ────────────────────────────────
+  function filterBy(status, el) {
+    currentFilter = status;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const filtered = status === 'all'
+      ? allBookings
+      : allBookings.filter(b => b.status === status);
+    renderBookings(filtered);
+  }
+
+  // ── Rating modal ──────────────────────────
+  function openRatingModal(bookingId, driverName, initialStar) {
+    selectedStar = initialStar;
+    document.getElementById('rating-booking-id').value = bookingId;
+    document.getElementById('rating-driver-name').textContent = 'Rate ' + driverName;
+    document.getElementById('modal-comment').value = '';
+    updateStars(initialStar);
+    const overlay = document.getElementById('rating-overlay');
+    overlay.style.display = 'flex';
+  }
+
+  function closeRatingModal() {
+    document.getElementById('rating-overlay').style.display = 'none';
+    selectedStar = 0;
+  }
+
+  function selectStar(n) {
+    selectedStar = n;
+    updateStars(n);
+  }
+
+  function updateStars(n) {
+    document.querySelectorAll('#modal-star-row .star-btn').forEach((btn, i) => {
+      btn.classList.toggle('selected', i < n);
+    });
+  }
+
+  function submitRating() {
+    if (selectedStar === 0) { alert('Please select a star rating first'); return; }
+    const bookingId = parseInt(document.getElementById('rating-booking-id').value);
+    const comment   = document.getElementById('modal-comment').value.trim();
+    const btn       = document.getElementById('submit-rating-btn');
+
+    if (!bookingId) { alert('Something went wrong. Please close and try again.'); return; }
+
+    btn.textContent = 'Submitting…'; btn.disabled = true;
+
+    fetch('rate_trip.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ booking_id: bookingId, score: selectedStar, comment })
+    })
+    .then(r => r.text()) // read as text first to catch PHP errors
+    .then(text => {
+      let res;
+      try { res = JSON.parse(text); }
+      catch(e) { throw new Error('Server response: ' + text.substring(0, 100)); }
+      if (res.success) {
+        closeRatingModal();
+        loadBookings();
+      } else {
+        alert(res.message);
+      }
+    })
+    .catch(err => alert('Error: ' + err.message))
+    .finally(() => { btn.textContent = 'Submit rating'; btn.disabled = false; });
+  }
+
+  // ── Avatar dropdown ───────────────────────
+  function toggleDropdown() {
+    document.getElementById('avatar-dropdown').classList.toggle('open');
+  }
+  document.addEventListener('click', function(e) {
+    const wrap = document.getElementById('avatar-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      document.getElementById('avatar-dropdown').classList.remove('open');
+    }
+  });
+
+  // ── Load bookings ─────────────────────────
+  function loadBookings() {
+    fetch('get_my_bookings.php')
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) { window.location.href = 'auth.html'; return; }
+        allBookings = res.bookings;
+        const filtered = currentFilter === 'all'
+          ? allBookings
+          : allBookings.filter(b => b.status === currentFilter);
+        renderBookings(filtered);
+      })
+      .catch(() => {
+        document.getElementById('bookings-list').innerHTML =
+          '<div class="loading">Could not load bookings. Check your connection.</div>';
+      });
+  }
+
+  // ── Init ──────────────────────────────────
+  (function init() {
+    fetch('check_session.php')
+      .then(r => r.json())
+      .then(res => {
+        if (!res.logged_in) { window.location.href = 'auth.html'; return; }
+        const user     = res.user;
+        const initials = user.full_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+        document.getElementById('nav-avatar').textContent = initials;
+        document.getElementById('dd-name').textContent    = user.full_name;
+        document.getElementById('dd-email').textContent   = user.email;
+        loadBookings();
+      });
+  })();
+</script>
+</body>
+</html>
